@@ -29,7 +29,7 @@ The present build is a working MVP foundation, not yet the fully verified produc
 
 ## Technology
 
-- Kotlin 2.5.0 and Jetpack Compose
+- Kotlin Compose plugin 2.5.0 and Jetpack Compose 1.10
 - Android Gradle Plugin 9.4.1
 - Gradle wrapper 9.6.0
 - Room 2.8.5 with KSP 2.3.16
