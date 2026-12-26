@@ -55,6 +55,9 @@ interface DailyAccountDao {
 
 @Dao
 interface ExpenseDao {
+    @Query("SELECT * FROM expenses WHERE id = :expenseId LIMIT 1")
+    suspend fun findById(expenseId: String): ExpenseEntity?
+
     @Query("SELECT * FROM expenses ORDER BY expenseDate DESC, createdAtEpochMillis DESC")
     fun observeAll(): Flow<List<ExpenseEntity>>
 

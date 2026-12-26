@@ -220,6 +220,46 @@ class CCAdminViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun updateExpense(
+        expenseId: String,
+        date: String,
+        title: String,
+        category: String,
+        amountRupees: String,
+        notes: String,
+        isOneTime: Boolean,
+        onResult: (String?) -> Unit
+    ) {
+        val parsedDate = runCatching { LocalDate.parse(date.trim()) }.getOrNull()
+        val amount = MoneyFormatter.parseRupeesToPaise(amountRupees)
+
+        when {
+            title.trim().isEmpty() -> onResult("Enter an expense name.")
+            parsedDate == null -> onResult("Enter the expense date as yyyy-MM-dd.")
+            amount == null || amount <= 0L -> onResult("Enter an amount greater than zero, with up to two decimals.")
+            else -> viewModelScope.launch {
+                runCatching {
+                    val existing = database.expenseDao().findById(expenseId)
+                        ?: error("This expense no longer exists.")
+                    require(existing.category != "Shopping purchase") {
+                        "Shopping purchase amounts must be changed from the shopping list."
+                    }
+                    database.expenseDao().update(
+                        existing.copy(
+                            expenseDate = parsedDate.toString(),
+                            title = title.trim(),
+                            category = category.trim().ifEmpty { "Miscellaneous" },
+                            amountPaise = amount,
+                            notes = notes.trim(),
+                            isOneTime = isOneTime
+                        )
+                    )
+                }.onSuccess { onResult(null) }
+                    .onFailure { onResult(it.message ?: "Unable to update expense.") }
+            }
+        }
+    }
+
     fun deleteExpense(expenseId: String) {
         viewModelScope.launch {
             val photos = database.expensePhotoDao().getForExpense(expenseId)

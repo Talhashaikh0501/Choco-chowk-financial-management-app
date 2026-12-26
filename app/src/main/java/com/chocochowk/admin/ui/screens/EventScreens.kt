@@ -29,6 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -309,6 +310,7 @@ fun EventDetailScreen(
     var expenseAmount by remember { mutableStateOf("") }
     var expenseNotes by remember { mutableStateOf("") }
     var isOneTime by remember { mutableStateOf(false) }
+    var editingExpenseId by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var showEndDialog by remember { mutableStateOf(false) }
 
@@ -454,7 +456,7 @@ fun EventDetailScreen(
             }
         }
 
-        SectionTitle("Add an expense")
+        SectionTitle(if (editingExpenseId == null) "Add an expense" else "Edit expense")
         OutlinedTextField(
             value = expenseDate,
             onValueChange = { expenseDate = it },
@@ -497,27 +499,59 @@ fun EventDetailScreen(
         }
         Button(
             onClick = {
-                viewModel.addExpense(
-                    eventId,
-                    expenseDate,
-                    expenseTitle,
-                    expenseCategory,
-                    expenseAmount,
-                    expenseNotes,
-                    isOneTime
-                ) { result ->
-                    message = result ?: "Expense saved."
+                val currentExpenseId = editingExpenseId
+                val saveResult: (String?) -> Unit = { result ->
+                    message = result ?: if (currentExpenseId == null) "Expense saved." else "Expense updated."
                     if (result == null) {
                         expenseTitle = ""
                         expenseAmount = ""
                         expenseNotes = ""
+                        expenseCategory = "Miscellaneous"
                         isOneTime = false
+                        editingExpenseId = null
                     }
+                }
+                if (currentExpenseId == null) {
+                    viewModel.addExpense(
+                        eventId,
+                        expenseDate,
+                        expenseTitle,
+                        expenseCategory,
+                        expenseAmount,
+                        expenseNotes,
+                        isOneTime,
+                        saveResult
+                    )
+                } else {
+                    viewModel.updateExpense(
+                        currentExpenseId,
+                        expenseDate,
+                        expenseTitle,
+                        expenseCategory,
+                        expenseAmount,
+                        expenseNotes,
+                        isOneTime,
+                        saveResult
+                    )
                 }
             },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Save expense")
+            Text(if (editingExpenseId == null) "Save expense" else "Update expense")
+        }
+        if (editingExpenseId != null) {
+            TextButton(
+                onClick = {
+                    editingExpenseId = null
+                    expenseTitle = ""
+                    expenseAmount = ""
+                    expenseNotes = ""
+                    expenseCategory = "Miscellaneous"
+                    isOneTime = false
+                }
+            ) {
+                Text("Cancel editing")
+            }
         }
 
         message?.let {
@@ -538,7 +572,19 @@ fun EventDetailScreen(
             expenses.forEach { expense ->
                 ExpenseHistoryCard(
                     expense = expense,
-                    viewModel = viewModel
+                    viewModel = viewModel,
+                    onEdit = {
+                        if (expense.category != "Shopping purchase") {
+                            editingExpenseId = expense.id
+                            expenseDate = expense.expenseDate
+                            expenseTitle = expense.title
+                            expenseCategory = expense.category
+                            expenseAmount = MoneyFormatter.formatPaise(expense.amountPaise).removePrefix("₹")
+                            expenseNotes = expense.notes
+                            isOneTime = expense.isOneTime
+                            message = "Editing " + expense.title
+                        }
+                    }
                 )
             }
         }
@@ -630,7 +676,8 @@ private fun EmptyHint(text: String) {
 @Composable
 private fun ExpenseHistoryCard(
     expense: com.chocochowk.admin.data.ExpenseEntity,
-    viewModel: CCAdminViewModel
+    viewModel: CCAdminViewModel,
+    onEdit: () -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -665,6 +712,14 @@ private fun ExpenseHistoryCard(
                             style = MaterialTheme.typography.bodySmall,
                             maxLines = 3,
                             overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                if (expense.category != "Shopping purchase") {
+                    IconButton(onClick = onEdit) {
+                        Icon(
+                            imageVector = Icons.Outlined.Edit,
+                            contentDescription = "Edit " + expense.title
                         )
                     }
                 }
