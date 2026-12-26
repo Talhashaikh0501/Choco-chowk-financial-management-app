@@ -78,7 +78,7 @@ fun CCAdminApp(
             NavigationBar(
                 containerColor = colors.surface,
                 contentColor = colors.onSurface,
-                tonalElevation = 2.dp
+                tonalElevation = 8.dp
             ) {
                 AppRoutes.destinations.forEach { destination ->
                     NavigationBarItem(

@@ -81,15 +81,10 @@ fun EventsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Your events",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                Text(
-                    text = "Each event keeps its own sales and expenses.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium
+                ScreenHeading(
+                    eyebrow = "CHOCOLATE CHOWK · WORKSPACE",
+                    title = "Your events",
+                    subtitle = "Each event keeps its own sales and expenses."
                 )
             }
             Button(onClick = { showCreateDialog = true }) {
@@ -344,20 +339,14 @@ fun EventDetailScreen(
         verticalArrangement = Arrangement.spacedBy(15.dp)
     ) {
         TextButton(onClick = onBack) { Text("Back to events") }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = currentEvent.name,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.ExtraBold
-            )
-            Text(
-                text = listOf(
-                    currentEvent.venue,
-                    currentEvent.startDate + " — " + currentEvent.endDate
-                ).filter { it.isNotBlank() }.joinToString("  ·  "),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        ScreenHeading(
+            eyebrow = if (currentEvent.isCompleted) "COMPLETED EVENT" else "LIVE EVENT",
+            title = currentEvent.name,
+            subtitle = listOf(
+                currentEvent.venue,
+                currentEvent.startDate + " — " + currentEvent.endDate
+            ).filter { it.isNotBlank() }.joinToString("  ·  ")
+        )
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -790,21 +779,37 @@ private fun SummaryLine(
 
 @Composable
 private fun SectionTitle(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleLarge,
-        fontWeight = FontWeight.Bold
-    )
+    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Text(
+            text = title,
+            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Surface(
+            modifier = Modifier.fillMaxWidth().height(1.dp),
+            color = MaterialTheme.colorScheme.outlineVariant,
+            content = {}
+        )
+    }
 }
 
 @Composable
 private fun EmptyHint(text: String) {
-    Text(
-        text = text,
-        modifier = Modifier.padding(vertical = 8.dp),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.bodyMedium
-    )
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+    ) {
+        Text(
+            text = text,
+            modifier = Modifier.padding(16.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium
+        )
+    }
 }
 
 @Composable

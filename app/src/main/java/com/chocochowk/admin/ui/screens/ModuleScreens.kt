@@ -65,16 +65,10 @@ private fun ModulePage(
                 )
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = title,
-                    color = colors.onBackground,
-                    fontWeight = FontWeight.ExtraBold,
-                    style = MaterialTheme.typography.headlineMedium
-                )
-                Text(
-                    text = subtitle,
-                    color = colors.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium
+                ScreenHeading(
+                    eyebrow = "CHOCOLATE CHOWK · WORKSPACE",
+                    title = title,
+                    subtitle = subtitle
                 )
             }
         }

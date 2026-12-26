@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -81,36 +82,37 @@ fun ShoppingScreen(viewModel: CCAdminViewModel) {
             .padding(horizontal = 18.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text(
-            text = "Shopping lists",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.ExtraBold
-        )
-        Text(
-            text = "Plan purchases and turn each completed purchase into one event expense.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+        ScreenHeading(
+            eyebrow = "PURCHASE PLANNING",
+            title = "Shopping lists",
+            subtitle = "Plan what to buy and record each completed purchase as an event expense."
         )
 
-        Text("Choose event", fontWeight = FontWeight.Bold)
+        SectionTitle("Choose event")
         if (events.isEmpty()) {
             Text(
                 "Create an event first in the Events tab.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
-            events.forEach { event ->
-                AssistChip(
-                    onClick = {
-                        selectedEventId = event.id
-                        selectedListId = null
-                        listMessage = null
-                    },
-                    label = {
-                        Text(
-                            event.name + if (event.isCompleted) " · Completed" else " · Live"
-                        )
-                    }
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                events.forEach { event ->
+                    AssistChip(
+                        onClick = {
+                            selectedEventId = event.id
+                            selectedListId = null
+                            listMessage = null
+                        },
+                        label = {
+                            Text(
+                                event.name + if (event.isCompleted) " · Completed" else " · Live"
+                            )
+                        }
+                    )
+                }
             }
         }
 
@@ -147,10 +149,11 @@ fun ShoppingScreen(viewModel: CCAdminViewModel) {
         if (selectedListId != null) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(22.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer
-                )
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(
                     modifier = Modifier.padding(17.dp),
@@ -442,7 +445,12 @@ private fun ShoppingTotalLine(label: String, amount: String) {
 
 @Composable
 private fun SectionTitle(title: String) {
-    Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+    Text(
+        title,
+        color = MaterialTheme.colorScheme.onSurface,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold
+    )
 }
 
 @Composable

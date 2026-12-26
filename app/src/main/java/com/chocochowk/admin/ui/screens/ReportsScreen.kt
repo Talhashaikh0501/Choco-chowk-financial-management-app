@@ -149,14 +149,10 @@ fun ReportsScreen(viewModel: CCAdminViewModel) {
             .padding(horizontal = 18.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text(
-            text = "Financial reports",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.ExtraBold
-        )
-        Text(
-            text = "Summaries are calculated from saved local accounting records.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+        ScreenHeading(
+            eyebrow = "BUSINESS PERFORMANCE",
+            title = "Financial reports",
+            subtitle = "Clear summaries from your saved sales and expense records."
         )
 
         Text(
@@ -497,9 +493,18 @@ private fun ReportLine(
 
 @Composable
 private fun ReportHint(text: String) {
-    Text(
-        text = text,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.bodyMedium
-    )
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+    ) {
+        Text(
+            text = text,
+            modifier = Modifier.padding(15.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium
+        )
+    }
 }
