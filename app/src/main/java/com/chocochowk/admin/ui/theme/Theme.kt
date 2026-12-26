@@ -1,11 +1,11 @@
 package com.chocochowk.admin.ui.theme
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.shape.RoundedCornerShape
 
 private val CCAdminShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
@@ -18,9 +18,12 @@ private val CCAdminShapes = Shapes(
 private val CCAdminTypography = Typography()
 
 @Composable
-fun CCAdminTheme(content: @Composable () -> Unit) {
+fun CCAdminTheme(
+    darkTheme: Boolean = false,
+    content: @Composable () -> Unit
+) {
     MaterialTheme(
-        colorScheme = CCAdminColorScheme,
+        colorScheme = if (darkTheme) CCAdminDarkColorScheme else CCAdminColorScheme,
         typography = CCAdminTypography,
         shapes = CCAdminShapes,
         content = content

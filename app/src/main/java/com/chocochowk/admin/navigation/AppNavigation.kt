@@ -11,6 +11,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,20 +58,26 @@ private object AppRoutes {
 }
 
 @Composable
-fun CCAdminApp(viewModel: CCAdminViewModel) {
+fun CCAdminApp(
+    viewModel: CCAdminViewModel,
+    isDarkTheme: Boolean,
+    onToggleTheme: () -> Unit
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val events by viewModel.events.collectAsStateWithLifecycle()
     val allDailyAccounts by viewModel.allDailyAccounts.collectAsStateWithLifecycle()
     val allExpenses by viewModel.allExpenses.collectAsStateWithLifecycle()
+    val colors = MaterialTheme.colorScheme
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = colors.background,
         bottomBar = {
             NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.onSurface
+                containerColor = colors.surface,
+                contentColor = colors.onSurface,
+                tonalElevation = androidx.compose.ui.unit.dp(2)
             ) {
                 AppRoutes.destinations.forEach { destination ->
                     NavigationBarItem(
@@ -91,7 +98,14 @@ fun CCAdminApp(viewModel: CCAdminViewModel) {
                             )
                         },
                         label = { Text(destination.label, maxLines = 1) },
-                        alwaysShowLabel = true
+                        alwaysShowLabel = true,
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = colors.onPrimaryContainer,
+                            selectedTextColor = colors.onSurface,
+                            indicatorColor = colors.primaryContainer,
+                            unselectedIconColor = colors.onSurfaceVariant,
+                            unselectedTextColor = colors.onSurfaceVariant
+                        )
                     )
                 }
             }
@@ -109,6 +123,8 @@ fun CCAdminApp(viewModel: CCAdminViewModel) {
                     cashIncomePaise = allDailyAccounts.sumOf { it.cashSalesPaise },
                     upiIncomePaise = allDailyAccounts.sumOf { it.upiSalesPaise },
                     expenseTotalPaise = allExpenses.sumOf { it.amountPaise },
+                    isDarkTheme = isDarkTheme,
+                    onToggleTheme = onToggleTheme,
                     onOpenEvents = { navController.navigate(AppRoutes.Events) },
                     onOpenInventory = { navController.navigate(AppRoutes.Inventory) },
                     onOpenShopping = { navController.navigate(AppRoutes.Shopping) },

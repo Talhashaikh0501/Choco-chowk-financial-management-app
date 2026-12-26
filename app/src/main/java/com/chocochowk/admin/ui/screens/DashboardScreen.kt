@@ -1,6 +1,7 @@
 package com.chocochowk.admin.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,27 +15,29 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Assessment
+import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.EventNote
 import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chocochowk.admin.data.MoneyFormatter
 import com.chocochowk.admin.ui.theme.BrandRed
-import com.chocochowk.admin.ui.theme.Ink
-import com.chocochowk.admin.ui.theme.MutedInk
-import com.chocochowk.admin.ui.theme.PureWhite
+import com.chocochowk.admin.ui.theme.BrandYellow
 
 @Composable
 fun DashboardScreen(
@@ -43,6 +46,8 @@ fun DashboardScreen(
     cashIncomePaise: Long,
     upiIncomePaise: Long,
     expenseTotalPaise: Long,
+    isDarkTheme: Boolean,
+    onToggleTheme: () -> Unit,
     onOpenEvents: () -> Unit,
     onOpenInventory: () -> Unit,
     onOpenShopping: () -> Unit,
@@ -51,131 +56,173 @@ fun DashboardScreen(
     val colors = MaterialTheme.colorScheme
     val incomeTotalPaise = cashIncomePaise + upiIncomePaise
     val netTotalPaise = incomeTotalPaise - expenseTotalPaise
+    val positiveNet = netTotalPaise >= 0L
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(22.dp)
+            .padding(horizontal = 20.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
-                modifier = Modifier.size(48.dp),
-                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.size(46.dp),
+                shape = RoundedCornerShape(15.dp),
                 color = colors.primary
             ) {
-                BoxCenter {
+                Box(contentAlignment = Alignment.Center) {
                     Text(
                         text = "CC",
-                        color = Ink,
+                        color = colors.onPrimary,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 1.sp,
                         style = MaterialTheme.typography.titleMedium
                     )
                 }
             }
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
                 Text(
                     text = "CHOCO CHOWK",
-                    color = Ink,
+                    color = colors.onBackground,
                     fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.5.sp,
+                    letterSpacing = 1.2.sp,
                     style = MaterialTheme.typography.titleSmall
                 )
                 Text(
-                    text = "EVENT OPERATIONS",
-                    color = MutedInk,
-                    letterSpacing = 1.3.sp,
+                    text = "C.C. ADMIN  ·  EVENT OPERATIONS",
+                    color = colors.onSurfaceVariant,
+                    letterSpacing = 0.6.sp,
                     style = MaterialTheme.typography.labelSmall
                 )
             }
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = colors.surfaceVariant
-            ) {
-                Text(
-                    text = "ON-DEVICE DATA",
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                    color = MutedInk,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.5.sp,
-                    style = MaterialTheme.typography.labelSmall
+            IconButton(onClick = onToggleTheme) {
+                Icon(
+                    imageVector = if (isDarkTheme) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                    contentDescription = if (isDarkTheme) "Switch to light theme" else "Switch to dark theme",
+                    tint = colors.onSurface
                 )
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(
-                text = "Your business overview",
+                text = "Business overview",
                 color = colors.onBackground,
-                fontWeight = FontWeight.ExtraBold,
-                style = MaterialTheme.typography.headlineMedium
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineSmall
             )
             Text(
-                text = "A clear view of every Choco Chowk event.",
+                text = "Your events and finances, all in one place.",
                 color = colors.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyLarge
+                style = MaterialTheme.typography.bodyMedium
             )
         }
 
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(28.dp),
-            colors = CardDefaults.cardColors(containerColor = colors.primaryContainer)
+            shape = RoundedCornerShape(26.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF252520))
         ) {
             Column(
-                modifier = Modifier.padding(22.dp),
-                verticalArrangement = Arrangement.spacedBy(9.dp)
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(15.dp)
             ) {
                 Text(
-                    text = "EVENTS AT A GLANCE",
-                    color = BrandRed,
+                    text = "TOTAL NET BALANCE",
+                    color = Color(0xFFD4D0C5),
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.1.sp,
                     style = MaterialTheme.typography.labelMedium
                 )
                 Text(
-                    text = eventCount.toString() + " events recorded",
-                    color = Ink,
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.headlineSmall
+                    text = MoneyFormatter.formatPaise(netTotalPaise),
+                    color = Color.White,
+                    fontWeight = FontWeight.ExtraBold,
+                    style = MaterialTheme.typography.headlineLarge
                 )
-                Text(
-                    text = activeEventCount.toString() + " currently active",
-                    color = Ink.copy(alpha = 0.76f),
-                    style = MaterialTheme.typography.bodyLarge
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    FinancialHeroMetric(
+                        modifier = Modifier.weight(1f),
+                        label = "Total income",
+                        amount = MoneyFormatter.formatPaise(incomeTotalPaise)
+                    )
+                    FinancialHeroMetric(
+                        modifier = Modifier.weight(1f),
+                        label = "Total expenses",
+                        amount = MoneyFormatter.formatPaise(expenseTotalPaise)
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = if (positiveNet) Color(0xFF365B43) else Color(0xFF66372F)
+                ) {
+                    Text(
+                        text = if (positiveNet) "Positive net balance" else "Net loss",
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                        color = Color.White,
+                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                text = "Event activity",
+                color = colors.onBackground,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleLarge
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                SummaryCard(
+                    modifier = Modifier.weight(1f),
+                    value = eventCount.toString().padStart(2, '0'),
+                    label = "Total events",
+                    accent = BrandYellow
+                )
+                SummaryCard(
+                    modifier = Modifier.weight(1f),
+                    value = activeEventCount.toString().padStart(2, '0'),
+                    label = "Active now",
+                    accent = BrandRed
                 )
             }
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                text = "Financial snapshot",
+                text = "Income breakdown",
                 color = colors.onBackground,
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleLarge
             )
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = colors.surface)
             ) {
                 Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                    modifier = Modifier.padding(17.dp),
+                    verticalArrangement = Arrangement.spacedBy(13.dp)
                 ) {
                     DashboardMetric("Cash sales", MoneyFormatter.formatPaise(cashIncomePaise))
                     DashboardMetric("UPI sales", MoneyFormatter.formatPaise(upiIncomePaise))
                     DashboardMetric("Total income", MoneyFormatter.formatPaise(incomeTotalPaise), true)
-                    DashboardMetric("Total expenses", MoneyFormatter.formatPaise(expenseTotalPaise))
-                    DashboardMetric("Net profit / loss", MoneyFormatter.formatPaise(netTotalPaise), true)
                     Text(
-                        text = "Totals include all events and are calculated from saved records.",
+                        text = "All figures are calculated from saved records across every event.",
                         color = colors.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -183,47 +230,9 @@ fun DashboardScreen(
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
             Text(
-                text = "Your workspace",
-                color = colors.onBackground,
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.titleLarge
-            )
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = colors.surface)
-            ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = if (eventCount == 0) "READY FOR YOUR FIRST EVENT" else "YOUR EVENT RECORDS",
-                        color = BrandRed,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp,
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                    Text(
-                        text = if (eventCount == 0) "Start by creating an event." else "Your saved events stay on this phone.",
-                        color = colors.onSurface,
-                        fontWeight = FontWeight.SemiBold,
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Text(
-                        text = "Open an event to record daily cash and UPI sales, expenses and its net result.",
-                        color = colors.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-            }
-        }
-
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
-                text = "Quick access",
+                text = "Quick actions",
                 color = colors.onBackground,
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleLarge
@@ -268,23 +277,67 @@ fun DashboardScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(2.dp))
         Text(
-            text = "C.C. ADMIN  •  CHOCO CHOWK",
-            color = MutedInk,
-            letterSpacing = 1.1.sp,
+            text = "CHОCO CHOWK  ·  BUSINESS MANAGEMENT",
+            color = colors.onSurfaceVariant,
+            letterSpacing = 0.8.sp,
             style = MaterialTheme.typography.labelSmall
         )
     }
 }
 
 @Composable
-private fun BoxCenter(content: @Composable () -> Unit) {
-    androidx.compose.foundation.layout.Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
+private fun FinancialHeroMetric(
+    modifier: Modifier = Modifier,
+    label: String,
+    amount: String
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(
+            text = label,
+            color = Color(0xFFC2BDB1),
+            style = MaterialTheme.typography.labelSmall
+        )
+        Text(
+            text = amount,
+            color = Color.White,
+            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleMedium
+        )
+    }
+}
+
+@Composable
+private fun SummaryCard(
+    modifier: Modifier = Modifier,
+    value: String,
+    label: String,
+    accent: Color
+) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
-        content()
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(17.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Text(
+                text = value,
+                color = accent,
+                fontWeight = FontWeight.ExtraBold,
+                style = MaterialTheme.typography.headlineMedium
+            )
+            Text(
+                text = label,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
     }
 }
 
@@ -299,30 +352,30 @@ private fun QuickAccessCard(
     Card(
         onClick = onClick,
         modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = PureWhite)
+        shape = RoundedCornerShape(19.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = BrandRed,
-                modifier = Modifier.size(25.dp)
+                tint = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.size(24.dp)
             )
             Text(
                 text = title,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleMedium
             )
             Text(
                 text = subtitle,
-                color = MutedInk,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall
             )
         }
@@ -339,7 +392,15 @@ private fun DashboardMetric(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(label, fontWeight = if (emphasized) FontWeight.Bold else FontWeight.Normal)
-        Text(amount, fontWeight = if (emphasized) FontWeight.Bold else FontWeight.SemiBold)
+        Text(
+            text = label,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = if (emphasized) FontWeight.Bold else FontWeight.Normal
+        )
+        Text(
+            text = amount,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = if (emphasized) FontWeight.Bold else FontWeight.SemiBold
+        )
     }
 }
