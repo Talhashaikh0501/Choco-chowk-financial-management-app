@@ -10,7 +10,7 @@ This commit establishes the native Android project and branded app shell. It doe
 
 - Kotlin with the Kotlin Compose compiler plugin
 - Jetpack Compose and Material 3
-- Android Gradle Plugin 9.5.3
+- Android Gradle Plugin 9.4.1
 - Gradle wrapper 9.6.0
 - Minimum Android API 26
 - Compile / target SDK 37
