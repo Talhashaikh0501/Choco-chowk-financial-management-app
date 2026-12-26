@@ -16,12 +16,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.chocochowk.admin.ui.CCAdminViewModel
 import com.chocochowk.admin.ui.screens.DashboardScreen
+import com.chocochowk.admin.ui.screens.EventDetailScreen
 import com.chocochowk.admin.ui.screens.EventsScreen
 import com.chocochowk.admin.ui.screens.InventoryScreen
 import com.chocochowk.admin.ui.screens.ReportsScreen
@@ -37,6 +42,7 @@ private data class AppDestination(
 private object AppRoutes {
     const val Dashboard = "dashboard"
     const val Events = "events"
+    const val EventDetail = "event/{eventId}"
     const val Inventory = "inventory"
     const val Shopping = "shopping"
     const val Reports = "reports"
@@ -51,10 +57,11 @@ private object AppRoutes {
 }
 
 @Composable
-fun CCAdminApp() {
+fun CCAdminApp(viewModel: CCAdminViewModel) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val events by viewModel.events.collectAsStateWithLifecycle()
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -64,10 +71,8 @@ fun CCAdminApp() {
                 contentColor = MaterialTheme.colorScheme.onSurface
             ) {
                 AppRoutes.destinations.forEach { destination ->
-                    val selected = currentRoute == destination.route
-
                     NavigationBarItem(
-                        selected = selected,
+                        selected = currentRoute == destination.route,
                         onClick = {
                             navController.navigate(destination.route) {
                                 popUpTo(navController.graph.findStartDestination().id) {
@@ -83,12 +88,7 @@ fun CCAdminApp() {
                                 contentDescription = destination.contentDescription
                             )
                         },
-                        label = {
-                            Text(
-                                text = destination.label,
-                                maxLines = 1
-                            )
-                        },
+                        label = { Text(destination.label, maxLines = 1) },
                         alwaysShowLabel = true
                     )
                 }
@@ -102,13 +102,33 @@ fun CCAdminApp() {
         ) {
             composable(AppRoutes.Dashboard) {
                 DashboardScreen(
+                    eventCount = events.size,
+                    activeEventCount = events.count { !it.isCompleted },
                     onOpenEvents = { navController.navigate(AppRoutes.Events) },
                     onOpenInventory = { navController.navigate(AppRoutes.Inventory) },
                     onOpenShopping = { navController.navigate(AppRoutes.Shopping) },
                     onOpenReports = { navController.navigate(AppRoutes.Reports) }
                 )
             }
-            composable(AppRoutes.Events) { EventsScreen() }
+            composable(AppRoutes.Events) {
+                EventsScreen(
+                    viewModel = viewModel,
+                    onOpenEvent = { eventId ->
+                        navController.navigate("event/$eventId")
+                    }
+                )
+            }
+            composable(
+                route = AppRoutes.EventDetail,
+                arguments = listOf(navArgument("eventId") { type = NavType.StringType })
+            ) { entry ->
+                val eventId = entry.arguments?.getString("eventId").orEmpty()
+                EventDetailScreen(
+                    viewModel = viewModel,
+                    eventId = eventId,
+                    onBack = { navController.popBackStack() }
+                )
+            }
             composable(AppRoutes.Inventory) { InventoryScreen() }
             composable(AppRoutes.Shopping) { ShoppingScreen() }
             composable(AppRoutes.Reports) { ReportsScreen() }

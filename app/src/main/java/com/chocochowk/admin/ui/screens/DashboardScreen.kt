@@ -37,6 +37,8 @@ import com.chocochowk.admin.ui.theme.PureWhite
 
 @Composable
 fun DashboardScreen(
+    eventCount: Int,
+    activeEventCount: Int,
     onOpenEvents: () -> Unit,
     onOpenInventory: () -> Unit,
     onOpenShopping: () -> Unit,
@@ -61,11 +63,7 @@ fun DashboardScreen(
                 shape = RoundedCornerShape(16.dp),
                 color = colors.primary
             ) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
+                BoxCenter {
                     Text(
                         text = "CC",
                         color = Ink,
@@ -75,7 +73,6 @@ fun DashboardScreen(
                     )
                 }
             }
-
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "CHOCO CHOWK",
@@ -96,11 +93,11 @@ fun DashboardScreen(
                 color = colors.surfaceVariant
             ) {
                 Text(
-                    text = "OFFLINE READY",
+                    text = "ON-DEVICE DATA",
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                     color = MutedInk,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.6.sp,
+                    letterSpacing = 0.5.sp,
                     style = MaterialTheme.typography.labelSmall
                 )
             }
@@ -127,25 +124,25 @@ fun DashboardScreen(
         ) {
             Column(
                 modifier = Modifier.padding(22.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
                 Text(
-                    text = "MADE FOR THE WAY YOU WORK",
+                    text = "EVENTS AT A GLANCE",
                     color = BrandRed,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.1.sp,
                     style = MaterialTheme.typography.labelMedium
                 )
                 Text(
-                    text = "Every event. Every rupee. Clearly organised.",
+                    text = eventCount.toString() + " events recorded",
                     color = Ink,
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.headlineSmall
                 )
                 Text(
-                    text = "Keep event sales, spending and shopping activity together, even when you are offline.",
+                    text = activeEventCount.toString() + " currently active",
                     color = Ink.copy(alpha = 0.76f),
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MaterialTheme.typography.bodyLarge
                 )
             }
         }
@@ -167,20 +164,20 @@ fun DashboardScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "NO EVENT DATA YET",
+                        text = if (eventCount == 0) "READY FOR YOUR FIRST EVENT" else "YOUR EVENT RECORDS",
                         color = BrandRed,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp,
                         style = MaterialTheme.typography.labelMedium
                     )
                     Text(
-                        text = "Your first event will appear here.",
+                        text = if (eventCount == 0) "Start by creating an event." else "Your saved events stay on this phone.",
                         color = colors.onSurface,
                         fontWeight = FontWeight.SemiBold,
                         style = MaterialTheme.typography.titleMedium
                     )
                     Text(
-                        text = "Event creation and financial totals are being added in upcoming phases. This screen does not use demo figures.",
+                        text = "Open an event to record daily cash and UPI sales, expenses and its net result.",
                         color = colors.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -202,7 +199,7 @@ fun DashboardScreen(
                 QuickAccessCard(
                     modifier = Modifier.weight(1f),
                     title = "Events",
-                    subtitle = "Live and completed",
+                    subtitle = "Create and track",
                     icon = Icons.Outlined.EventNote,
                     onClick = onOpenEvents
                 )
@@ -221,14 +218,14 @@ fun DashboardScreen(
                 QuickAccessCard(
                     modifier = Modifier.weight(1f),
                     title = "Shopping",
-                    subtitle = "Event purchase lists",
+                    subtitle = "Purchase planning",
                     icon = Icons.Outlined.ShoppingCart,
                     onClick = onOpenShopping
                 )
                 QuickAccessCard(
                     modifier = Modifier.weight(1f),
                     title = "Reports",
-                    subtitle = "Business performance",
+                    subtitle = "Financial history",
                     icon = Icons.Outlined.Assessment,
                     onClick = onOpenReports
                 )
@@ -242,6 +239,16 @@ fun DashboardScreen(
             letterSpacing = 1.1.sp,
             style = MaterialTheme.typography.labelSmall
         )
+    }
+}
+
+@Composable
+private fun BoxCenter(content: @Composable () -> Unit) {
+    androidx.compose.foundation.layout.Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        content()
     }
 }
 

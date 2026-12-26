@@ -17,29 +17,27 @@ class MainActivityTest {
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun dashboardLoadsWithoutInventingFinancialTotals() {
+    fun dashboardShowsDatabaseDrivenEventSummary() {
         composeRule.onNodeWithText("Your business overview").assertIsDisplayed()
-        composeRule.onNodeWithText("NO EVENT DATA YET").assertIsDisplayed()
-        composeRule.onNodeWithText("This screen does not use demo figures.")
-            .assertIsDisplayed()
+        composeRule.onNodeWithText("EVENTS AT A GLANCE").assertIsDisplayed()
+        composeRule.onNodeWithText("Quick access").assertIsDisplayed()
     }
 
     @Test
-    fun bottomNavigationOpensTheMainWorkspaces() {
+    fun eventsScreenOpensCreateEventDialog() {
         composeRule.onNodeWithContentDescription("Open Events").performClick()
-        composeRule.onNodeWithText("LIVE EVENTS · PHASE 5").assertIsDisplayed()
-        composeRule.onNodeWithText("Completed events").assertIsDisplayed()
+        composeRule.onNodeWithText("Your events").assertIsDisplayed()
+        composeRule.onNodeWithText("New event").performClick()
+        composeRule.onNodeWithText("Create event").assertIsDisplayed()
+    }
 
+    @Test
+    fun mainWorkspaceTabsRemainReachable() {
         composeRule.onNodeWithContentDescription("Open Inventory").performClick()
         composeRule.onNodeWithText("INVENTORY · PHASE 8").assertIsDisplayed()
-
         composeRule.onNodeWithContentDescription("Open Shopping Lists").performClick()
         composeRule.onNodeWithText("SHOPPING LISTS · PHASE 7").assertIsDisplayed()
-
         composeRule.onNodeWithContentDescription("Open Reports").performClick()
         composeRule.onNodeWithText("REPORTS & EXPORTS · PHASE 11").assertIsDisplayed()
-
-        composeRule.onNodeWithContentDescription("Open Home").performClick()
-        composeRule.onNodeWithText("Your business overview").assertIsDisplayed()
     }
 }

@@ -32,21 +32,6 @@ import androidx.compose.ui.unit.sp
 import com.chocochowk.admin.ui.theme.BrandRed
 
 @Composable
-fun EventsScreen() {
-    ModulePage(
-        title = "Events",
-        subtitle = "Manage each food expo and keep its accounts separate.",
-        icon = Icons.Outlined.EventNote,
-        phase = "EVENT CREATION · PHASE 5",
-        description = "Create an event, record daily cash and UPI sales, add expenses, and review completed events.",
-        sections = listOf(
-            "Live events" to "Your running events and their daily activity will appear here.",
-            "Completed events" to "Finished events will remain available for review and editing."
-        )
-    )
-}
-
-@Composable
 fun InventoryScreen() {
     ModulePage(
         title = "Inventory",

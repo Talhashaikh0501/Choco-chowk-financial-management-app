@@ -1,0 +1,631 @@
+package com.chocochowk.admin.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.chocochowk.admin.data.EventEntity
+import com.chocochowk.admin.data.MoneyFormatter
+import com.chocochowk.admin.ui.CCAdminViewModel
+import com.chocochowk.admin.ui.theme.BrandRed
+import java.time.LocalDate
+
+@Composable
+fun EventsScreen(
+    viewModel: CCAdminViewModel,
+    onOpenEvent: (String) -> Unit
+) {
+    val events by viewModel.events.collectAsStateWithLifecycle()
+    var showCreateDialog by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 22.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Your events",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    text = "Each event keeps its own sales and expenses.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+            Button(onClick = { showCreateDialog = true }) {
+                Text("New event")
+            }
+        }
+
+        if (events.isEmpty()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
+            ) {
+                Column(
+                    modifier = Modifier.padding(22.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Event,
+                        contentDescription = null,
+                        tint = BrandRed
+                    )
+                    Text(
+                        text = "No events created",
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    Text(
+                        text = "Create your first food expo or event. It will be saved on this phone and remain available after you close the app.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        } else {
+            Text(
+                text = events.size.toString() + " event(s)",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelLarge
+            )
+            events.forEach { event ->
+                EventListCard(event = event, onClick = { onOpenEvent(event.id) })
+            }
+        }
+    }
+
+    if (showCreateDialog) {
+        CreateEventDialog(
+            viewModel = viewModel,
+            onDismiss = { showCreateDialog = false }
+        )
+    }
+}
+
+@Composable
+private fun EventListCard(
+    event: EventEntity,
+    onClick: () -> Unit
+) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = event.name,
+                    modifier = Modifier.weight(1f),
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleLarge
+                )
+                Surface(
+                    shape = RoundedCornerShape(30.dp),
+                    color = if (event.isCompleted) {
+                        MaterialTheme.colorScheme.surfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.primaryContainer
+                    }
+                ) {
+                    Text(
+                        text = if (event.isCompleted) "COMPLETED" else "LIVE",
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.5.sp,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+            }
+            if (event.venue.isNotBlank()) {
+                Text(
+                    text = event.venue,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+            Text(
+                text = event.startDate + "  —  " + event.endDate,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall
+            )
+            Text(
+                text = "Open event accounts",
+                color = BrandRed,
+                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.labelLarge
+            )
+        }
+    }
+}
+
+@Composable
+private fun CreateEventDialog(
+    viewModel: CCAdminViewModel,
+    onDismiss: () -> Unit
+) {
+    val today = remember { LocalDate.now().toString() }
+    var name by remember { mutableStateOf("") }
+    var venue by remember { mutableStateOf("") }
+    var startDate by remember { mutableStateOf(today) }
+    var endDate by remember { mutableStateOf(today) }
+    var description by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Create event") },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Event name *") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = venue,
+                    onValueChange = { venue = it },
+                    label = { Text("Venue") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = startDate,
+                    onValueChange = { startDate = it },
+                    label = { Text("Start date (yyyy-MM-dd)") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = endDate,
+                    onValueChange = { endDate = it },
+                    label = { Text("End date (yyyy-MM-dd)") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = description,
+                    onValueChange = { description = it },
+                    label = { Text("Notes") },
+                    minLines = 2
+                )
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    viewModel.createEvent(
+                        name, venue, startDate, endDate, description
+                    ) { result ->
+                        if (result == null) onDismiss() else error = result
+                    }
+                }
+            ) {
+                Text("Save event")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}
+
+@Composable
+fun EventDetailScreen(
+    viewModel: CCAdminViewModel,
+    eventId: String,
+    onBack: () -> Unit
+) {
+    val event by remember(eventId) {
+        viewModel.observeEvent(eventId)
+    }.collectAsStateWithLifecycle(initialValue = null)
+    val accounts by remember(eventId) {
+        viewModel.observeDailyAccounts(eventId)
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val expenses by remember(eventId) {
+        viewModel.observeExpenses(eventId)
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
+
+    var accountDate by remember { mutableStateOf(LocalDate.now().toString()) }
+    var cashSales by remember { mutableStateOf("") }
+    var upiSales by remember { mutableStateOf("") }
+    var remarks by remember { mutableStateOf("") }
+    var expenseDate by remember { mutableStateOf(LocalDate.now().toString()) }
+    var expenseTitle by remember { mutableStateOf("") }
+    var expenseCategory by remember { mutableStateOf("Miscellaneous") }
+    var expenseAmount by remember { mutableStateOf("") }
+    var expenseNotes by remember { mutableStateOf("") }
+    var isOneTime by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var showEndDialog by remember { mutableStateOf(false) }
+
+    val currentEvent = event
+    if (currentEvent == null) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            TextButton(onClick = onBack) { Text("Back to events") }
+            Text("Loading event…")
+        }
+        return
+    }
+
+    val totalIncome = accounts.sumOf { it.cashSalesPaise + it.upiSalesPaise }
+    val totalExpenses = expenses.sumOf { it.amountPaise }
+    val net = totalIncome - totalExpenses
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(15.dp)
+    ) {
+        TextButton(onClick = onBack) { Text("Back to events") }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = currentEvent.name,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.ExtraBold
+            )
+            Text(
+                text = listOf(
+                    currentEvent.venue,
+                    currentEvent.startDate + " — " + currentEvent.endDate
+                ).filter { it.isNotBlank() }.joinToString("  ·  "),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(22.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer
+            )
+        ) {
+            Column(
+                modifier = Modifier.padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("EVENT FINANCIAL SUMMARY", fontWeight = FontWeight.Bold)
+                SummaryLine("Cash + UPI income", MoneyFormatter.formatPaise(totalIncome))
+                SummaryLine("Expenses", MoneyFormatter.formatPaise(totalExpenses))
+                SummaryLine("Net result", MoneyFormatter.formatPaise(net), emphasized = true)
+                Text(
+                    text = "Totals are calculated from this event's saved records.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        SectionTitle("Daily sales")
+        OutlinedTextField(
+            value = accountDate,
+            onValueChange = { accountDate = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Date (yyyy-MM-dd)") },
+            singleLine = true
+        )
+        OutlinedTextField(
+            value = cashSales,
+            onValueChange = { cashSales = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Cash sales (₹)") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true
+        )
+        OutlinedTextField(
+            value = upiSales,
+            onValueChange = { upiSales = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("UPI sales (₹)") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true
+        )
+        OutlinedTextField(
+            value = remarks,
+            onValueChange = { remarks = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Remarks") },
+            minLines = 2
+        )
+        Button(
+            onClick = {
+                viewModel.saveDailyAccount(
+                    eventId, accountDate, cashSales, upiSales, remarks
+                ) { result ->
+                    message = result ?: "Daily sales saved. Re-saving the same date edits that day's record."
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Save daily sales")
+        }
+
+        SectionTitle("Daily account history")
+        if (accounts.isEmpty()) {
+            EmptyHint("No daily sales have been entered for this event.")
+        } else {
+            accounts.forEach { account ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(15.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Text(account.date, fontWeight = FontWeight.Bold)
+                        SummaryLine("Cash", MoneyFormatter.formatPaise(account.cashSalesPaise))
+                        SummaryLine("UPI", MoneyFormatter.formatPaise(account.upiSalesPaise))
+                        SummaryLine(
+                            "Daily income",
+                            MoneyFormatter.formatPaise(account.cashSalesPaise + account.upiSalesPaise),
+                            emphasized = true
+                        )
+                        if (account.remarks.isNotBlank()) {
+                            Text(account.remarks, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
+
+        SectionTitle("Add an expense")
+        OutlinedTextField(
+            value = expenseDate,
+            onValueChange = { expenseDate = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Expense date (yyyy-MM-dd)") },
+            singleLine = true
+        )
+        OutlinedTextField(
+            value = expenseTitle,
+            onValueChange = { expenseTitle = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Expense name") },
+            singleLine = true
+        )
+        OutlinedTextField(
+            value = expenseCategory,
+            onValueChange = { expenseCategory = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Category") },
+            singleLine = true
+        )
+        OutlinedTextField(
+            value = expenseAmount,
+            onValueChange = { expenseAmount = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Amount (₹)") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true
+        )
+        OutlinedTextField(
+            value = expenseNotes,
+            onValueChange = { expenseNotes = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Description / notes") },
+            minLines = 2
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = isOneTime, onCheckedChange = { isOneTime = it })
+            Text("One-time event expense")
+        }
+        Button(
+            onClick = {
+                viewModel.addExpense(
+                    eventId,
+                    expenseDate,
+                    expenseTitle,
+                    expenseCategory,
+                    expenseAmount,
+                    expenseNotes,
+                    isOneTime
+                ) { result ->
+                    message = result ?: "Expense saved."
+                    if (result == null) {
+                        expenseTitle = ""
+                        expenseAmount = ""
+                        expenseNotes = ""
+                        isOneTime = false
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Save expense")
+        }
+
+        message?.let {
+            Text(
+                text = it,
+                color = if (it.contains("saved", ignoreCase = true)) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.error
+                }
+            )
+        }
+
+        SectionTitle("Expense history")
+        if (expenses.isEmpty()) {
+            EmptyHint("No expenses recorded for this event.")
+        } else {
+            expenses.forEach { expense ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text(expense.title, fontWeight = FontWeight.Bold)
+                            Text(
+                                expense.category + " · " + expense.expenseDate +
+                                    if (expense.isOneTime) " · One-time" else " · Daily",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            Text(
+                                MoneyFormatter.formatPaise(expense.amountPaise),
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            if (expense.notes.isNotBlank()) {
+                                Text(expense.notes, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                        IconButton(onClick = { viewModel.deleteExpense(expense.id) }) {
+                            Icon(
+                                imageVector = Icons.Outlined.Delete,
+                                contentDescription = "Delete " + expense.title
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!currentEvent.isCompleted) {
+            Spacer(modifier = Modifier.height(4.dp))
+            Button(
+                onClick = { showEndDialog = true },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("End event")
+            }
+        } else {
+            Text(
+                text = "This event is completed. Its accounts remain available for review and editing.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+
+    if (showEndDialog) {
+        AlertDialog(
+            onDismissRequest = { showEndDialog = false },
+            title = { Text("End this event?") },
+            text = {
+                Text(
+                    "The event will be marked completed. You can still open it later to review or edit its records."
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    viewModel.completeEvent(eventId)
+                    showEndDialog = false
+                }) { Text("End event") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEndDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun SummaryLine(
+    label: String,
+    value: String,
+    emphasized: Boolean = false
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(label, fontWeight = if (emphasized) FontWeight.Bold else FontWeight.Normal)
+        Text(value, fontWeight = if (emphasized) FontWeight.Bold else FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun SectionTitle(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.Bold
+    )
+}
+
+@Composable
+private fun EmptyHint(text: String) {
+    Text(
+        text = text,
+        modifier = Modifier.padding(vertical = 8.dp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium
+    )
+}
