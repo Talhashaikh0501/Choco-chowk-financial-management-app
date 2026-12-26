@@ -45,11 +45,18 @@ object BackupManager {
         val photoFiles = photos.map { photo ->
             val file = checkedPrivatePhotoFile(context, photo.filePath)
             require(file.isFile) { "A saved bill photo is missing: " + photo.id }
+            require(file.length() <= MAX_PHOTO_BYTES) {
+                "A saved bill photo exceeds the 20 MB backup limit: " + photo.id
+            }
             val extension = file.extension.lowercase().takeIf {
                 it.matches(Regex("[a-z0-9]{2,5}"))
             } ?: "img"
             val entryName = "photos/" + photo.id + "." + extension
             Triple(photo, file, entryName)
+        }
+        val totalPhotoBytes = photoFiles.sumOf { it.second.length() }
+        require(totalPhotoBytes <= MAX_TOTAL_PHOTO_BYTES) {
+            "Bill photos exceed the 250 MB total backup limit. Remove or export some older photos first."
         }
 
         val manifest = JSONObject().apply {
@@ -210,14 +217,18 @@ object BackupManager {
                 require(destination.path.startsWith(allowedRoot.path + File.separator)) {
                     "Invalid bill photo destination in backup."
                 }
-                val existedBefore = destination.exists()
-                staged.inputStream().buffered().use { source ->
-                    FileOutputStream(destination).use { output ->
-                        source.copyTo(output)
-                        output.fd.sync()
+                try {
+                    staged.inputStream().buffered().use { source ->
+                        FileOutputStream(destination).use { output ->
+                            source.copyTo(output)
+                            output.fd.sync()
+                        }
                     }
+                    copiedFiles += destination
+                } catch (exception: Exception) {
+                    destination.delete()
+                    throw exception
                 }
-                if (!existedBefore) copiedFiles += destination
                 restoredPhotos += ExpensePhotoEntity(
                     id = id,
                     expenseId = expenseId,
