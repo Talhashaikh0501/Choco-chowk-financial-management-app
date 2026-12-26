@@ -4,6 +4,7 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.room.withTransaction
 import com.chocochowk.admin.data.CCAdminDatabase
 import com.chocochowk.admin.data.DailyAccountEntity
 import com.chocochowk.admin.data.EventEntity
@@ -268,7 +269,20 @@ class CCAdminViewModel(application: Application) : AndroidViewModel(application)
                     ExpensePhotoStorage.deleteFromAppStorage(getApplication(), photo.filePath)
                 }
             }
-            database.expenseDao().delete(expenseId)
+            database.withTransaction {
+                val purchasedItem = database.shoppingDao()
+                    .findItemByGeneratedExpenseId(expenseId)
+                if (purchasedItem != null) {
+                    database.shoppingDao().updateItem(
+                        purchasedItem.copy(
+                            isPurchased = false,
+                            actualPricePaise = null,
+                            generatedExpenseId = null
+                        )
+                    )
+                }
+                database.expenseDao().delete(expenseId)
+            }
         }
     }
 

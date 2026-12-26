@@ -157,6 +157,9 @@ abstract class ShoppingDao {
     @Query("SELECT * FROM shopping_items WHERE id = :itemId LIMIT 1")
     abstract suspend fun findItemById(itemId: String): ShoppingItemEntity?
 
+    @Query("SELECT * FROM shopping_items WHERE generatedExpenseId = :expenseId LIMIT 1")
+    abstract suspend fun findItemByGeneratedExpenseId(expenseId: String): ShoppingItemEntity?
+
     @Insert
     abstract suspend fun insertPurchaseExpense(expense: ExpenseEntity)
 
