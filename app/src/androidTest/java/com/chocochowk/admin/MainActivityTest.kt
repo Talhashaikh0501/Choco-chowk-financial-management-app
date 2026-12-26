@@ -20,16 +20,14 @@ class MainActivityTest {
     fun dashboardLoadsWithoutInventingFinancialTotals() {
         composeRule.onNodeWithText("Your business overview").assertIsDisplayed()
         composeRule.onNodeWithText("NO EVENT DATA YET").assertIsDisplayed()
-        composeRule.onNodeWithText(
-            "This screen does not use demo figures.",
-            substring = true
-        ).assertIsDisplayed()
+        composeRule.onNodeWithText("This screen does not use demo figures.")
+            .assertIsDisplayed()
     }
 
     @Test
     fun bottomNavigationOpensTheMainWorkspaces() {
         composeRule.onNodeWithContentDescription("Open Events").performClick()
-        composeRule.onNodeWithText("EVENT CREATION · PHASE 5").assertIsDisplayed()
+        composeRule.onNodeWithText("LIVE EVENTS · PHASE 5").assertIsDisplayed()
         composeRule.onNodeWithText("Completed events").assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("Open Inventory").performClick()

@@ -1,6 +1,5 @@
 package com.chocochowk.admin.navigation
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Assessment
 import androidx.compose.material.icons.outlined.EventNote
@@ -64,8 +63,10 @@ fun CCAdminApp() {
                 contentColor = MaterialTheme.colorScheme.onSurface
             ) {
                 AppRoutes.destinations.forEach { destination ->
+                    val selected = currentRoute == destination.route
+
                     NavigationBarItem(
-                        selected = currentRoute == destination.route,
+                        selected = selected,
                         onClick = {
                             navController.navigate(destination.route) {
                                 popUpTo(navController.graph.findStartDestination().id) {

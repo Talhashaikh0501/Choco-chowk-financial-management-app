@@ -6,6 +6,10 @@
 
 This commit establishes the native Android project and branded app shell. It does **not** yet store event accounts, expenses, inventory, shopping lists, bill photos, or reports. Those features are scheduled for the later roadmap phases.
 
+## Current app navigation
+
+The bottom navigation currently opens Dashboard, Events, Inventory, Shopping and Reports. These are navigable workspace shells, not completed accounting modules yet.
+
 ## Technology
 
 - Kotlin with the Kotlin Compose compiler plugin
