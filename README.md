@@ -88,7 +88,7 @@ Debug APK output: `app/build/outputs/apk/debug/app-debug.apk`.
 9. Bill photos and attachments — photo picker, private storage and preview implemented; camera capture pending
 10. End-event workflow — completion, final totals, event details, daily accounts and ordinary expense editing implemented
 11. Reports, PDF and Excel exports — basic export/report implemented; device validation pending
-12. Backup, export and recovery — ZIP backup/restore for database records and bill photos implemented; device recovery testing pending
+12. Backup, export and recovery — ZIP backup/restore for database records and bill photos implemented; device-to-device recovery testing pending
 13. Full testing, bug fixes and release APK — pending
 
 ## Data and privacy

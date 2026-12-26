@@ -43,5 +43,8 @@ class MainActivityTest {
 
         composeRule.onNodeWithContentDescription("Open Reports").performClick()
         composeRule.onNodeWithText("Financial reports").assertIsDisplayed()
+        composeRule.onNodeWithText("Backup & recovery").assertIsDisplayed()
+        composeRule.onNodeWithText("Back up all app data").assertIsDisplayed()
+        composeRule.onNodeWithText("Restore from backup").assertIsDisplayed()
     }
 }
