@@ -247,15 +247,21 @@ fun ReportsScreen(viewModel: CCAdminViewModel) {
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
-            if (accounts.isEmpty()) {
-                ReportHint("No daily sales records for this event yet.")
+            val dailyDates = (
+                accounts.map { it.date } +
+                    expenses.filter { !it.isOneTime }.map { it.expenseDate }
+                ).distinct().sortedDescending()
+            if (dailyDates.isEmpty()) {
+                ReportHint("No daily sales or daily expenses recorded for this event yet.")
             } else {
-                accounts.forEach { account ->
-                    val dayExpenses = expenses.filter {
-                        !it.isOneTime && it.expenseDate == account.date
-                    }
-                    val dayExpenseTotal = dayExpenses.sumOf { it.amountPaise }
-                    val dayIncome = account.cashSalesPaise + account.upiSalesPaise
+                dailyDates.forEach { date ->
+                    val account = accounts.firstOrNull { it.date == date }
+                    val dayCash = account?.cashSalesPaise ?: 0L
+                    val dayUpi = account?.upiSalesPaise ?: 0L
+                    val dayIncome = dayCash + dayUpi
+                    val dayExpenseTotal = expenses
+                        .filter { !it.isOneTime && it.expenseDate == date }
+                        .sumOf { it.amountPaise }
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
@@ -267,9 +273,9 @@ fun ReportsScreen(viewModel: CCAdminViewModel) {
                             modifier = Modifier.padding(15.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Text(account.date, fontWeight = FontWeight.Bold)
-                            ReportLine("Cash", MoneyFormatter.formatPaise(account.cashSalesPaise))
-                            ReportLine("UPI", MoneyFormatter.formatPaise(account.upiSalesPaise))
+                            Text(date, fontWeight = FontWeight.Bold)
+                            ReportLine("Cash", MoneyFormatter.formatPaise(dayCash))
+                            ReportLine("UPI", MoneyFormatter.formatPaise(dayUpi))
                             ReportLine("Income", MoneyFormatter.formatPaise(dayIncome), true)
                             ReportLine("Daily expenses", MoneyFormatter.formatPaise(dayExpenseTotal))
                             ReportLine(
@@ -277,6 +283,13 @@ fun ReportsScreen(viewModel: CCAdminViewModel) {
                                 MoneyFormatter.formatPaise(dayIncome - dayExpenseTotal),
                                 true
                             )
+                            account?.remarks?.takeIf { it.isNotBlank() }?.let {
+                                Text(
+                                    it,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
                         }
                     }
                 }
