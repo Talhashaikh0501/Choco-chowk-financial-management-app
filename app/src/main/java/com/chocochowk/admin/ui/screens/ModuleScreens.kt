@@ -47,21 +47,6 @@ fun InventoryScreen() {
 }
 
 @Composable
-fun ReportsScreen() {
-    ModulePage(
-        title = "Reports",
-        subtitle = "Understand how each event performs.",
-        icon = Icons.Outlined.Assessment,
-        phase = "REPORTS & EXPORTS · PHASE 11",
-        description = "Review income, expenses, cash versus UPI, category spending and event-wise profit or loss.",
-        sections = listOf(
-            "Financial history" to "Daily and event-level summaries will be generated from saved accounting records.",
-            "Export reports" to "PDF and Excel exports will be added with the reporting module."
-        )
-    )
-}
-
-@Composable
 private fun ModulePage(
     title: String,
     subtitle: String,

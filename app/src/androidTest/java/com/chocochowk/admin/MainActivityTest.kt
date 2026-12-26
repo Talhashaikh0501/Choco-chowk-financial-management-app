@@ -38,6 +38,6 @@ class MainActivityTest {
         composeRule.onNodeWithContentDescription("Open Shopping Lists").performClick()
         composeRule.onNodeWithText("SHOPPING LISTS · PHASE 7").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Open Reports").performClick()
-        composeRule.onNodeWithText("REPORTS & EXPORTS · PHASE 11").assertIsDisplayed()
+        composeRule.onNodeWithText("Financial reports").assertIsDisplayed()
     }
 }
