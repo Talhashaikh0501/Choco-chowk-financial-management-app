@@ -105,36 +105,36 @@ interface InventoryDao {
 }
 
 @Dao
-interface ShoppingDao {
+abstract class ShoppingDao {
     @Query("SELECT * FROM shopping_lists WHERE eventId = :eventId ORDER BY intendedDate DESC")
-    fun observeListsForEvent(eventId: String): Flow<List<ShoppingListEntity>>
+    abstract fun observeListsForEvent(eventId: String): Flow<List<ShoppingListEntity>>
 
     @Query("SELECT * FROM shopping_items WHERE shoppingListId = :listId ORDER BY itemName COLLATE NOCASE")
-    fun observeItems(listId: String): Flow<List<ShoppingItemEntity>>
+    abstract fun observeItems(listId: String): Flow<List<ShoppingItemEntity>>
 
     @Insert
-    suspend fun insertList(list: ShoppingListEntity)
+    abstract suspend fun insertList(list: ShoppingListEntity)
 
     @Insert
-    suspend fun insertItem(item: ShoppingItemEntity)
+    abstract suspend fun insertItem(item: ShoppingItemEntity)
 
     @Update
-    suspend fun updateItem(item: ShoppingItemEntity)
+    abstract suspend fun updateItem(item: ShoppingItemEntity)
 
     @Query("SELECT * FROM shopping_lists WHERE eventId = :eventId AND intendedDate = :date LIMIT 1")
-    suspend fun findListForDate(eventId: String, date: String): ShoppingListEntity?
+    abstract suspend fun findListForDate(eventId: String, date: String): ShoppingListEntity?
 
     @Query("SELECT * FROM shopping_lists WHERE id = :listId LIMIT 1")
-    suspend fun findListById(listId: String): ShoppingListEntity?
+    abstract suspend fun findListById(listId: String): ShoppingListEntity?
 
     @Query("SELECT * FROM shopping_items WHERE id = :itemId LIMIT 1")
-    suspend fun findItemById(itemId: String): ShoppingItemEntity?
+    abstract suspend fun findItemById(itemId: String): ShoppingItemEntity?
 
     @Insert
-    suspend fun insertPurchaseExpense(expense: ExpenseEntity)
+    abstract suspend fun insertPurchaseExpense(expense: ExpenseEntity)
 
     @Transaction
-    suspend fun recordPurchase(
+    open suspend fun recordPurchase(
         itemId: String,
         actualPricePaise: Long,
         purchaseDate: String
