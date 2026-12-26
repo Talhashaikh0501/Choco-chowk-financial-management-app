@@ -10,8 +10,8 @@ This commit establishes the native Android project and branded app shell. It doe
 
 - Kotlin with the Kotlin Compose compiler plugin
 - Jetpack Compose and Material 3
-- Android Gradle Plugin 9.6.0
-- Gradle wrapper 9.9.3
+- Android Gradle Plugin 9.5.3
+- Gradle wrapper 9.6.0
 - Minimum Android API 26
 - Compile / target SDK 37
 - Java target 17
@@ -22,7 +22,7 @@ The project is structured to add a Room-backed local database and MVVM architect
 
 1. Clone this repository.
 2. In Android Studio, choose **Open** and select the repository root (the folder containing `settings.gradle.kts`).
-3. Install Android SDK Platform 37 when prompted.
+3. Install Android SDK Platform 37 and Android SDK Build-Tools 36.0.0 when prompted.
 4. Let Gradle sync complete.
 5. Run the **app** configuration on an API 26 or newer emulator/device.
 
