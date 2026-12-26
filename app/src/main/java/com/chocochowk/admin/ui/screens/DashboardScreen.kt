@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import com.chocochowk.admin.data.MoneyFormatter
 import com.chocochowk.admin.ui.theme.BrandRed
 import com.chocochowk.admin.ui.theme.BrandYellow
+import java.util.Locale
 
 @Composable
 fun DashboardScreen(
@@ -174,6 +175,63 @@ fun DashboardScreen(
                         color = Color.White,
                         fontWeight = FontWeight.SemiBold,
                         style = MaterialTheme.typography.labelSmall
+                    )
+                }
+            }
+        }
+
+        val bowlEquivalent = incomeTotalPaise / 10_000.0
+        val bowlCountLabel = if (bowlEquivalent % 1.0 == 0.0) {
+            String.format(Locale.US, "%,.0f", bowlEquivalent)
+        } else {
+            String.format(Locale.US, "%,.1f", bowlEquivalent)
+        }
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = colors.primaryContainer)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Surface(
+                    modifier = Modifier.size(54.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    color = colors.primary
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "100",
+                            color = colors.onPrimary,
+                            fontWeight = FontWeight.ExtraBold,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "CHOCOLATE BOWLS SOLD",
+                        color = colors.onPrimaryContainer,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.8.sp,
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                    Text(
+                        text = bowlCountLabel,
+                        color = colors.onPrimaryContainer,
+                        fontWeight = FontWeight.ExtraBold,
+                        style = MaterialTheme.typography.headlineLarge
+                    )
+                    Text(
+                        text = "Estimated bowl equivalents · ₹100 per bowl",
+                        color = colors.onPrimaryContainer.copy(alpha = 0.78f),
+                        style = MaterialTheme.typography.bodySmall
                     )
                 }
             }
