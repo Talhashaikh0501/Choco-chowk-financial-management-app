@@ -16,6 +16,9 @@ interface EventDao {
     @Query("SELECT * FROM events WHERE id = :eventId LIMIT 1")
     fun observeById(eventId: String): Flow<EventEntity?>
 
+    @Query("SELECT * FROM events WHERE id = :eventId LIMIT 1")
+    suspend fun findById(eventId: String): EventEntity?
+
     @Insert
     suspend fun insert(event: EventEntity)
 

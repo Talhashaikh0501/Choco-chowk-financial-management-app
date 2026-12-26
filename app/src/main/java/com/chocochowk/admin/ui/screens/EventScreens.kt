@@ -313,6 +313,8 @@ fun EventDetailScreen(
     var editingExpenseId by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var showEndDialog by remember { mutableStateOf(false) }
+    var showEditEventDialog by remember { mutableStateOf(false) }
+    var eventEditMessage by remember { mutableStateOf<String?>(null) }
 
     val currentEvent = event
     if (currentEvent == null) {
@@ -355,6 +357,19 @@ fun EventDetailScreen(
                 ).filter { it.isNotBlank() }.joinToString("  ·  "),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            eventEditMessage?.let {
+                Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            TextButton(onClick = { showEditEventDialog = true }) {
+                Text("Edit event details")
+            }
         }
 
         Card(
@@ -440,7 +455,29 @@ fun EventDetailScreen(
                         modifier = Modifier.padding(15.dp),
                         verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        Text(account.date, fontWeight = FontWeight.Bold)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                account.date,
+                                modifier = Modifier.weight(1f),
+                                fontWeight = FontWeight.Bold
+                            )
+                            TextButton(
+                                onClick = {
+                                    accountDate = account.date
+                                    cashSales = MoneyFormatter.formatPaise(account.cashSalesPaise)
+                                        .removePrefix("₹")
+                                    upiSales = MoneyFormatter.formatPaise(account.upiSalesPaise)
+                                        .removePrefix("₹")
+                                    remarks = account.remarks
+                                    message = "Editing daily sales for " + account.date
+                                }
+                            ) {
+                                Text("Edit")
+                            }
+                        }
                         SummaryLine("Cash", MoneyFormatter.formatPaise(account.cashSalesPaise))
                         SummaryLine("UPI", MoneyFormatter.formatPaise(account.upiSalesPaise))
                         SummaryLine(
@@ -605,6 +642,18 @@ fun EventDetailScreen(
         }
     }
 
+    if (showEditEventDialog) {
+        EditEventDialog(
+            event = currentEvent,
+            viewModel = viewModel,
+            onDismiss = { showEditEventDialog = false },
+            onSaved = {
+                showEditEventDialog = false
+                eventEditMessage = "Event details updated."
+            }
+        )
+    }
+
     if (showEndDialog) {
         AlertDialog(
             onDismissRequest = { showEndDialog = false },
@@ -637,6 +686,91 @@ fun EventDetailScreen(
             }
         )
     }
+}
+
+
+@Composable
+private fun EditEventDialog(
+    event: EventEntity,
+    viewModel: CCAdminViewModel,
+    onDismiss: () -> Unit,
+    onSaved: () -> Unit
+) {
+    var name by remember(event.id) { mutableStateOf(event.name) }
+    var venue by remember(event.id) { mutableStateOf(event.venue) }
+    var startDate by remember(event.id) { mutableStateOf(event.startDate) }
+    var endDate by remember(event.id) { mutableStateOf(event.endDate) }
+    var description by remember(event.id) { mutableStateOf(event.description) }
+    var error by remember(event.id) { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Edit event details") },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Event name *") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = venue,
+                    onValueChange = { venue = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Venue") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = startDate,
+                    onValueChange = { startDate = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Start date (yyyy-MM-dd)") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = endDate,
+                    onValueChange = { endDate = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("End date (yyyy-MM-dd)") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = description,
+                    onValueChange = { description = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Notes") },
+                    minLines = 2
+                )
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    viewModel.updateEvent(
+                        event.id,
+                        name,
+                        venue,
+                        startDate,
+                        endDate,
+                        description
+                    ) { result ->
+                        if (result == null) onSaved() else error = result
+                    }
+                }
+            ) {
+                Text("Save changes")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
 }
 
 @Composable

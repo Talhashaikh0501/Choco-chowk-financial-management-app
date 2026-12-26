@@ -147,6 +147,42 @@ class CCAdminViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun updateEvent(
+        eventId: String,
+        name: String,
+        venue: String,
+        startDate: String,
+        endDate: String,
+        description: String,
+        onResult: (String?) -> Unit
+    ) {
+        val cleanName = name.trim()
+        val start = runCatching { LocalDate.parse(startDate.trim()) }.getOrNull()
+        val end = runCatching { LocalDate.parse(endDate.trim()) }.getOrNull()
+
+        when {
+            cleanName.isEmpty() -> onResult("Enter an event name.")
+            start == null || end == null -> onResult("Enter dates in yyyy-MM-dd format.")
+            end.isBefore(start) -> onResult("The end date cannot be before the start date.")
+            else -> viewModelScope.launch {
+                runCatching {
+                    val existing = database.eventDao().findById(eventId)
+                        ?: error("This event no longer exists.")
+                    database.eventDao().update(
+                        existing.copy(
+                            name = cleanName,
+                            venue = venue.trim(),
+                            startDate = start.toString(),
+                            endDate = end.toString(),
+                            description = description.trim()
+                        )
+                    )
+                }.onSuccess { onResult(null) }
+                    .onFailure { onResult(it.message ?: "Unable to update event.") }
+            }
+        }
+    }
+
     fun saveDailyAccount(
         eventId: String,
         date: String,

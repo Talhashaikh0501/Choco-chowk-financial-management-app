@@ -86,7 +86,7 @@ Debug APK output: `app/build/outputs/apk/debug/app-debug.apk`.
 7. Shopping lists and purchase tracking — MVP implemented; carry-forward pending
 8. Inventory and supplier information — basic CRUD implemented
 9. Bill photos and attachments — photo picker, private storage and preview implemented; camera capture pending
-10. End-event workflow — basic completion and final totals implemented; rich record editing pending
+10. End-event workflow — completion, final totals, event details, daily accounts and ordinary expense editing implemented
 11. Reports, PDF and Excel exports — basic export/report implemented; device validation pending
 12. Backup, export and recovery — pending
 13. Full testing, bug fixes and release APK — pending
