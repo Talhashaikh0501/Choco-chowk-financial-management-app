@@ -82,6 +82,12 @@ interface ExpensePhotoDao {
     @Query("SELECT * FROM expense_photos WHERE expenseId = :expenseId ORDER BY addedAtEpochMillis")
     fun observeForExpense(expenseId: String): Flow<List<ExpensePhotoEntity>>
 
+    @Query("SELECT * FROM expense_photos WHERE expenseId = :expenseId ORDER BY addedAtEpochMillis")
+    suspend fun getForExpense(expenseId: String): List<ExpensePhotoEntity>
+
+    @Query("SELECT * FROM expense_photos WHERE id = :photoId LIMIT 1")
+    suspend fun findById(photoId: String): ExpensePhotoEntity?
+
     @Insert
     suspend fun insert(photo: ExpensePhotoEntity)
 

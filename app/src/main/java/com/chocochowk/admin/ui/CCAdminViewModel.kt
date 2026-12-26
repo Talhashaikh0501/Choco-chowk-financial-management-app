@@ -1,12 +1,15 @@
 package com.chocochowk.admin.ui
 
 import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.chocochowk.admin.data.CCAdminDatabase
 import com.chocochowk.admin.data.DailyAccountEntity
 import com.chocochowk.admin.data.EventEntity
 import com.chocochowk.admin.data.ExpenseEntity
+import com.chocochowk.admin.data.ExpensePhotoEntity
+import com.chocochowk.admin.data.ExpensePhotoStorage
 import com.chocochowk.admin.data.MoneyFormatter
 import com.chocochowk.admin.data.ShoppingItemEntity
 import com.chocochowk.admin.data.ShoppingListEntity
@@ -32,6 +35,61 @@ class CCAdminViewModel(application: Application) : AndroidViewModel(application)
 
     fun observeExpenses(eventId: String) =
         database.expenseDao().observeForEvent(eventId)
+
+    fun observeExpensePhotos(expenseId: String) =
+        database.expensePhotoDao().observeForExpense(expenseId)
+
+    fun addExpensePhotos(
+        expenseId: String,
+        selectedUris: List<Uri>,
+        onResult: (String?) -> Unit
+    ) {
+        viewModelScope.launch {
+            var savedCount = 0
+            var lastError: String? = null
+            selectedUris.forEach { uri ->
+                runCatching {
+                    val path = ExpensePhotoStorage.copyIntoAppStorage(
+                        getApplication(),
+                        expenseId,
+                        uri
+                    )
+                    database.expensePhotoDao().insert(
+                        ExpensePhotoEntity(
+                            id = UUID.randomUUID().toString(),
+                            expenseId = expenseId,
+                            filePath = path,
+                            addedAtEpochMillis = System.currentTimeMillis()
+                        )
+                    )
+                }.onSuccess {
+                    savedCount++
+                }.onFailure {
+                    lastError = it.message ?: "Unable to save a selected photo."
+                }
+            }
+
+            onResult(
+                when {
+                    savedCount > 0 && lastError == null ->
+                        "$savedCount bill photo(s) saved on this phone."
+                    savedCount > 0 ->
+                        "$savedCount photo(s) saved. One or more photos could not be added: $lastError"
+                    else -> lastError ?: "No photos were saved."
+                }
+            )
+        }
+    }
+
+    fun deleteExpensePhoto(photoId: String) {
+        viewModelScope.launch {
+            val photo = database.expensePhotoDao().findById(photoId) ?: return@launch
+            database.expensePhotoDao().delete(photoId)
+            runCatching {
+                ExpensePhotoStorage.deleteFromAppStorage(getApplication(), photo.filePath)
+            }
+        }
+    }
 
     fun createEvent(
         name: String,
@@ -145,6 +203,12 @@ class CCAdminViewModel(application: Application) : AndroidViewModel(application)
 
     fun deleteExpense(expenseId: String) {
         viewModelScope.launch {
+            val photos = database.expensePhotoDao().getForExpense(expenseId)
+            photos.forEach { photo ->
+                runCatching {
+                    ExpensePhotoStorage.deleteFromAppStorage(getApplication(), photo.filePath)
+                }
+            }
             database.expenseDao().delete(expenseId)
         }
     }

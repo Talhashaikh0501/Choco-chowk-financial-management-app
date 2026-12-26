@@ -1,5 +1,20 @@
 package com.chocochowk.admin.ui.screens
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.text.style.TextOverflow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -517,44 +532,10 @@ fun EventDetailScreen(
             EmptyHint("No expenses recorded for this event.")
         } else {
             expenses.forEach { expense ->
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surface
-                    )
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Text(expense.title, fontWeight = FontWeight.Bold)
-                            Text(
-                                expense.category + " · " + expense.expenseDate +
-                                    if (expense.isOneTime) " · One-time" else " · Daily",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                            Text(
-                                MoneyFormatter.formatPaise(expense.amountPaise),
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            if (expense.notes.isNotBlank()) {
-                                Text(expense.notes, style = MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                        IconButton(onClick = { viewModel.deleteExpense(expense.id) }) {
-                            Icon(
-                                imageVector = Icons.Outlined.Delete,
-                                contentDescription = "Delete " + expense.title
-                            )
-                        }
-                    }
-                }
+                ExpenseHistoryCard(
+                    expense = expense,
+                    viewModel = viewModel
+                )
             }
         }
 
@@ -629,3 +610,184 @@ private fun EmptyHint(text: String) {
         style = MaterialTheme.typography.bodyMedium
     )
 }
+
+@Composable
+private fun ExpenseHistoryCard(
+    expense: com.chocochowk.admin.data.ExpenseEntity,
+    viewModel: CCAdminViewModel
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(expense.title, fontWeight = FontWeight.Bold)
+                    Text(
+                        expense.category + " · " + expense.expenseDate +
+                            if (expense.isOneTime) " · One-time" else " · Daily",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        MoneyFormatter.formatPaise(expense.amountPaise),
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    if (expense.notes.isNotBlank()) {
+                        Text(
+                            expense.notes,
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                IconButton(onClick = { viewModel.deleteExpense(expense.id) }) {
+                    Icon(
+                        imageVector = Icons.Outlined.Delete,
+                        contentDescription = "Delete " + expense.title
+                    )
+                }
+            }
+            ExpensePhotoAttachments(
+                expenseId = expense.id,
+                viewModel = viewModel
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExpensePhotoAttachments(
+    expenseId: String,
+    viewModel: CCAdminViewModel
+) {
+    val photos by remember(expenseId) {
+        viewModel.observeExpensePhotos(expenseId)
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
+    var message by remember(expenseId) { mutableStateOf<String?>(null) }
+
+    val picker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickMultipleVisualMedia(5)
+    ) { selectedUris ->
+        if (selectedUris.isNotEmpty()) {
+            viewModel.addExpensePhotos(expenseId, selectedUris) { result ->
+                message = result
+            }
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "Bill photos (" + photos.size + ")",
+                modifier = Modifier.weight(1f),
+                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.labelLarge
+            )
+            TextButton(
+                onClick = {
+                    picker.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
+                }
+            ) {
+                Text("Add photos")
+            }
+        }
+
+        if (photos.isNotEmpty()) {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                photos.forEach { photo ->
+                    ExpensePhotoThumbnail(
+                        filePath = photo.filePath,
+                        onDelete = { viewModel.deleteExpensePhoto(photo.id) }
+                    )
+                }
+            }
+        }
+
+        message?.let {
+            Text(
+                text = it,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExpensePhotoThumbnail(
+    filePath: String,
+    onDelete: () -> Unit
+) {
+    val bitmap by produceState<Bitmap?>(initialValue = null, key1 = filePath) {
+        value = withContext(Dispatchers.IO) {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(filePath, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                null
+            } else {
+                val sample = (maxOf(bounds.outWidth, bounds.outHeight) / 900).coerceAtLeast(1)
+                val options = BitmapFactory.Options().apply { inSampleSize = sample }
+                BitmapFactory.decodeFile(filePath, options)
+            }
+        }
+    }
+    var showPreview by remember(filePath) { mutableStateOf(false) }
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap!!.asImageBitmap(),
+                contentDescription = "View bill photo",
+                modifier = Modifier.size(92.dp).clickable { showPreview = true },
+                contentScale = ContentScale.Crop
+            )
+        } else {
+            Text(
+                text = "Image unavailable",
+                modifier = Modifier.size(92.dp),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.labelSmall
+            )
+        }
+        TextButton(onClick = onDelete) { Text("Remove") }
+    }
+
+    if (showPreview && bitmap != null) {
+        AlertDialog(
+            onDismissRequest = { showPreview = false },
+            title = { Text("Bill photo") },
+            text = {
+                Image(
+                    bitmap = bitmap!!.asImageBitmap(),
+                    contentDescription = "Bill photo preview",
+                    modifier = Modifier.fillMaxWidth(),
+                    contentScale = ContentScale.Fit
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { showPreview = false }) { Text("Close") }
+            }
+        )
+    }
+}
+
