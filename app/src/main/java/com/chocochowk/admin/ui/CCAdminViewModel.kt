@@ -5,6 +5,8 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.withTransaction
+import android.net.Uri
+import com.chocochowk.admin.data.BackupManager
 import com.chocochowk.admin.data.CCAdminDatabase
 import com.chocochowk.admin.data.DailyAccountEntity
 import com.chocochowk.admin.data.EventEntity
@@ -365,6 +367,30 @@ class CCAdminViewModel(application: Application) : AndroidViewModel(application)
     fun deleteInventoryItem(itemId: String) {
         viewModelScope.launch {
             database.inventoryDao().delete(itemId)
+        }
+    }
+
+    fun exportBackup(destination: Uri, onResult: (String) -> Unit) {
+        viewModelScope.launch {
+            runCatching {
+                BackupManager.exportBackup(getApplication(), destination, database)
+            }.onSuccess {
+                onResult("Backup created. Keep this ZIP file somewhere safe.")
+            }.onFailure {
+                onResult("Backup failed: " + (it.message ?: "Unknown error."))
+            }
+        }
+    }
+
+    fun restoreBackup(source: Uri, onResult: (String) -> Unit) {
+        viewModelScope.launch {
+            runCatching {
+                BackupManager.restoreBackup(getApplication(), source, database)
+            }.onSuccess {
+                onResult("Backup restored. Your local records have been replaced with the selected backup.")
+            }.onFailure {
+                onResult("Restore failed: " + (it.message ?: "Unknown error."))
+            }
         }
     }
 

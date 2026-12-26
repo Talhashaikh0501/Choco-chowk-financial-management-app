@@ -1,5 +1,6 @@
 package com.chocochowk.admin.ui.screens
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,12 +12,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,6 +61,9 @@ fun ReportsScreen(viewModel: CCAdminViewModel) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var exportMessage by remember { mutableStateOf<String?>(null) }
+    var backupMessage by remember { mutableStateOf<String?>(null) }
+    var pendingRestoreUri by remember { mutableStateOf<Uri?>(null) }
+    var showRestoreConfirmation by remember { mutableStateOf(false) }
 
     val pdfLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/pdf")
@@ -102,6 +108,23 @@ fun ReportsScreen(viewModel: CCAdminViewModel) {
                     "Excel export failed: " + (exception.message ?: "Unknown error.")
                 }
             }
+        }
+    }
+
+    val backupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri ->
+        if (uri != null) {
+            viewModel.exportBackup(uri) { backupMessage = it }
+        }
+    }
+
+    val restoreLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            pendingRestoreUri = uri
+            showRestoreConfirmation = true
         }
     }
 
@@ -270,6 +293,73 @@ fun ReportsScreen(viewModel: CCAdminViewModel) {
             }
             exportMessage?.let { ReportHint(it) }
         }
+
+        Text(
+            text = "Backup & recovery",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold
+        )
+        ReportHint(
+            "Create a ZIP backup containing events, accounting, inventory, shopping data and bill photos. Restoring replaces all current on-device records."
+        )
+        Button(
+            onClick = {
+                backupLauncher.launch("cc-admin-backup-" + System.currentTimeMillis() + ".zip")
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Back up all app data")
+        }
+        Button(
+            onClick = {
+                restoreLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Restore from backup")
+        }
+        backupMessage?.let { ReportHint(it) }
+    }
+
+    if (showRestoreConfirmation) {
+        AlertDialog(
+            onDismissRequest = {
+                showRestoreConfirmation = false
+                pendingRestoreUri = null
+            },
+            title = { Text("Replace all app data?") },
+            text = {
+                Text(
+                    "Restoring this backup replaces all events, daily sales, expenses, inventory and shopping lists currently stored on this phone. The backup also contains the bill photos. This action cannot be undone. Create a backup of your current data first if you may need it."
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val selectedUri = pendingRestoreUri
+                        showRestoreConfirmation = false
+                        pendingRestoreUri = null
+                        if (selectedUri != null) {
+                            viewModel.restoreBackup(selectedUri) {
+                                backupMessage = it
+                            }
+                        }
+                    }
+                ) {
+                    Text("Replace local data")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showRestoreConfirmation = false
+                        pendingRestoreUri = null
+                    }
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
 

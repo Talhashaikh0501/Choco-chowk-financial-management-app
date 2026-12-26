@@ -10,6 +10,15 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface EventDao {
+    @Query("SELECT * FROM events")
+    suspend fun getAll(): List<EventEntity>
+
+    @Query("DELETE FROM events")
+    suspend fun clearAll()
+
+    @Insert
+    suspend fun insertAll(items: List<EventEntity>)
+
     @Query("SELECT * FROM events ORDER BY isCompleted ASC, startDate DESC, createdAtEpochMillis DESC")
     fun observeAll(): Flow<List<EventEntity>>
 
@@ -34,6 +43,15 @@ interface EventDao {
 
 @Dao
 interface DailyAccountDao {
+    @Query("SELECT * FROM daily_accounts")
+    suspend fun getAll(): List<DailyAccountEntity>
+
+    @Query("DELETE FROM daily_accounts")
+    suspend fun clearAll()
+
+    @Insert
+    suspend fun insertAll(items: List<DailyAccountEntity>)
+
     @Query("SELECT * FROM daily_accounts ORDER BY date DESC")
     fun observeAll(): Flow<List<DailyAccountEntity>>
 
@@ -58,6 +76,15 @@ interface DailyAccountDao {
 
 @Dao
 interface ExpenseDao {
+    @Query("SELECT * FROM expenses")
+    suspend fun getAll(): List<ExpenseEntity>
+
+    @Query("DELETE FROM expenses")
+    suspend fun clearAll()
+
+    @Insert
+    suspend fun insertAll(items: List<ExpenseEntity>)
+
     @Query("SELECT * FROM expenses WHERE id = :expenseId LIMIT 1")
     suspend fun findById(expenseId: String): ExpenseEntity?
 
@@ -91,6 +118,15 @@ interface ExpenseDao {
 
 @Dao
 interface ExpensePhotoDao {
+    @Query("SELECT * FROM expense_photos")
+    suspend fun getAll(): List<ExpensePhotoEntity>
+
+    @Query("DELETE FROM expense_photos")
+    suspend fun clearAll()
+
+    @Insert
+    suspend fun insertAll(items: List<ExpensePhotoEntity>)
+
     @Query("SELECT * FROM expense_photos WHERE expenseId = :expenseId ORDER BY addedAtEpochMillis")
     fun observeForExpense(expenseId: String): Flow<List<ExpensePhotoEntity>>
 
@@ -109,6 +145,15 @@ interface ExpensePhotoDao {
 
 @Dao
 interface InventoryDao {
+    @Query("SELECT * FROM inventory_items")
+    suspend fun getAll(): List<InventoryItemEntity>
+
+    @Query("DELETE FROM inventory_items")
+    suspend fun clearAll()
+
+    @Insert
+    suspend fun insertAll(items: List<InventoryItemEntity>)
+
     @Query("SELECT * FROM inventory_items WHERE id = :itemId LIMIT 1")
     suspend fun findById(itemId: String): InventoryItemEntity?
 
@@ -127,6 +172,24 @@ interface InventoryDao {
 
 @Dao
 abstract class ShoppingDao {
+    @Query("SELECT * FROM shopping_lists")
+    abstract suspend fun getAllLists(): List<ShoppingListEntity>
+
+    @Query("SELECT * FROM shopping_items")
+    abstract suspend fun getAllItems(): List<ShoppingItemEntity>
+
+    @Query("DELETE FROM shopping_items")
+    abstract suspend fun clearAllItems()
+
+    @Query("DELETE FROM shopping_lists")
+    abstract suspend fun clearAllLists()
+
+    @Insert
+    abstract suspend fun insertLists(items: List<ShoppingListEntity>)
+
+    @Insert
+    abstract suspend fun insertItems(items: List<ShoppingItemEntity>)
+
     @Query("SELECT * FROM shopping_lists WHERE eventId = :eventId ORDER BY intendedDate DESC")
     abstract fun observeListsForEvent(eventId: String): Flow<List<ShoppingListEntity>>
 

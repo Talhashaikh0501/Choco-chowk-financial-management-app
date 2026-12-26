@@ -26,7 +26,7 @@ The app stores data locally on the device. Routine accounting does not require a
 - Edit event details and edit existing expense records without recreating them.
 - Carry forward unpurchased shopping items and improve shopping-list editing.
 - Link inventory catalogue items directly into shopping lists.
-- Overall event comparisons, backup/restore and recovery safeguards.
+- Overall event comparisons and device-level restore testing.
 - Add camera capture, embed bill images in PDF where appropriate, and validate exports with real documents.
 - Full device testing, instrumented test execution, accessibility checks, release signing and recovery testing.
 
@@ -88,7 +88,7 @@ Debug APK output: `app/build/outputs/apk/debug/app-debug.apk`.
 9. Bill photos and attachments — photo picker, private storage and preview implemented; camera capture pending
 10. End-event workflow — completion, final totals, event details, daily accounts and ordinary expense editing implemented
 11. Reports, PDF and Excel exports — basic export/report implemented; device validation pending
-12. Backup, export and recovery — pending
+12. Backup, export and recovery — ZIP backup/restore for database records and bill photos implemented; device recovery testing pending
 13. Full testing, bug fixes and release APK — pending
 
 ## Data and privacy
