@@ -324,8 +324,12 @@ fun EventDetailScreen(
         return
     }
 
-    val totalIncome = accounts.sumOf { it.cashSalesPaise + it.upiSalesPaise }
-    val totalExpenses = expenses.sumOf { it.amountPaise }
+    val totalCash = accounts.sumOf { it.cashSalesPaise }
+    val totalUpi = accounts.sumOf { it.upiSalesPaise }
+    val totalIncome = totalCash + totalUpi
+    val dailyExpenses = expenses.filter { !it.isOneTime }.sumOf { it.amountPaise }
+    val oneTimeExpenses = expenses.filter { it.isOneTime }.sumOf { it.amountPaise }
+    val totalExpenses = dailyExpenses + oneTimeExpenses
     val net = totalIncome - totalExpenses
 
     Column(
@@ -560,9 +564,21 @@ fun EventDetailScreen(
             onDismissRequest = { showEndDialog = false },
             title = { Text("End this event?") },
             text = {
-                Text(
-                    "The event will be marked completed. You can still open it later to review or edit its records."
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text("Final figures from the saved records:")
+                    SummaryLine("Cash sales", MoneyFormatter.formatPaise(totalCash))
+                    SummaryLine("UPI sales", MoneyFormatter.formatPaise(totalUpi))
+                    SummaryLine("Total income", MoneyFormatter.formatPaise(totalIncome), true)
+                    SummaryLine("Daily expenses", MoneyFormatter.formatPaise(dailyExpenses))
+                    SummaryLine("One-time expenses", MoneyFormatter.formatPaise(oneTimeExpenses))
+                    SummaryLine("Total expenses", MoneyFormatter.formatPaise(totalExpenses), true)
+                    SummaryLine("Net profit / loss", MoneyFormatter.formatPaise(net), true)
+                    Text(
+                        "The completed event and its records will remain available for review and editing.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
             },
             confirmButton = {
                 Button(onClick = {

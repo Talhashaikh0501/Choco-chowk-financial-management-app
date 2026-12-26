@@ -184,6 +184,11 @@ fun ReportsScreen(viewModel: CCAdminViewModel) {
                 ReportHint("No daily sales records for this event yet.")
             } else {
                 accounts.forEach { account ->
+                    val dayExpenses = expenses.filter {
+                        !it.isOneTime && it.expenseDate == account.date
+                    }
+                    val dayExpenseTotal = dayExpenses.sumOf { it.amountPaise }
+                    val dayIncome = account.cashSalesPaise + account.upiSalesPaise
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
@@ -198,9 +203,11 @@ fun ReportsScreen(viewModel: CCAdminViewModel) {
                             Text(account.date, fontWeight = FontWeight.Bold)
                             ReportLine("Cash", MoneyFormatter.formatPaise(account.cashSalesPaise))
                             ReportLine("UPI", MoneyFormatter.formatPaise(account.upiSalesPaise))
+                            ReportLine("Income", MoneyFormatter.formatPaise(dayIncome), true)
+                            ReportLine("Daily expenses", MoneyFormatter.formatPaise(dayExpenseTotal))
                             ReportLine(
-                                "Income",
-                                MoneyFormatter.formatPaise(account.cashSalesPaise + account.upiSalesPaise),
+                                "Daily net",
+                                MoneyFormatter.formatPaise(dayIncome - dayExpenseTotal),
                                 true
                             )
                         }

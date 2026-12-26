@@ -62,6 +62,8 @@ fun CCAdminApp(viewModel: CCAdminViewModel) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val events by viewModel.events.collectAsStateWithLifecycle()
+    val allDailyAccounts by viewModel.allDailyAccounts.collectAsStateWithLifecycle()
+    val allExpenses by viewModel.allExpenses.collectAsStateWithLifecycle()
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -104,6 +106,9 @@ fun CCAdminApp(viewModel: CCAdminViewModel) {
                 DashboardScreen(
                     eventCount = events.size,
                     activeEventCount = events.count { !it.isCompleted },
+                    cashIncomePaise = allDailyAccounts.sumOf { it.cashSalesPaise },
+                    upiIncomePaise = allDailyAccounts.sumOf { it.upiSalesPaise },
+                    expenseTotalPaise = allExpenses.sumOf { it.amountPaise },
                     onOpenEvents = { navController.navigate(AppRoutes.Events) },
                     onOpenInventory = { navController.navigate(AppRoutes.Inventory) },
                     onOpenShopping = { navController.navigate(AppRoutes.Shopping) },
@@ -129,7 +134,7 @@ fun CCAdminApp(viewModel: CCAdminViewModel) {
                     onBack = { navController.popBackStack() }
                 )
             }
-            composable(AppRoutes.Inventory) { InventoryScreen() }
+            composable(AppRoutes.Inventory) { InventoryScreen(viewModel) }
             composable(AppRoutes.Shopping) { ShoppingScreen(viewModel) }
             composable(AppRoutes.Reports) { ReportsScreen(viewModel) }
         }

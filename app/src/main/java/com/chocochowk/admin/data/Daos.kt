@@ -31,6 +31,9 @@ interface EventDao {
 
 @Dao
 interface DailyAccountDao {
+    @Query("SELECT * FROM daily_accounts ORDER BY date DESC")
+    fun observeAll(): Flow<List<DailyAccountEntity>>
+
     @Query("SELECT * FROM daily_accounts WHERE eventId = :eventId ORDER BY date DESC")
     fun observeForEvent(eventId: String): Flow<List<DailyAccountEntity>>
 
@@ -52,6 +55,9 @@ interface DailyAccountDao {
 
 @Dao
 interface ExpenseDao {
+    @Query("SELECT * FROM expenses ORDER BY expenseDate DESC, createdAtEpochMillis DESC")
+    fun observeAll(): Flow<List<ExpenseEntity>>
+
     @Query("SELECT * FROM expenses WHERE eventId = :eventId ORDER BY expenseDate DESC, createdAtEpochMillis DESC")
     fun observeForEvent(eventId: String): Flow<List<ExpenseEntity>>
 

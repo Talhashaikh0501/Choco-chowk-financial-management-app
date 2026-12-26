@@ -10,6 +10,7 @@ import com.chocochowk.admin.data.EventEntity
 import com.chocochowk.admin.data.ExpenseEntity
 import com.chocochowk.admin.data.ExpensePhotoEntity
 import com.chocochowk.admin.data.ExpensePhotoStorage
+import com.chocochowk.admin.data.InventoryItemEntity
 import com.chocochowk.admin.data.MoneyFormatter
 import com.chocochowk.admin.data.ShoppingItemEntity
 import com.chocochowk.admin.data.ShoppingListEntity
@@ -23,6 +24,24 @@ class CCAdminViewModel(application: Application) : AndroidViewModel(application)
     private val database = CCAdminDatabase.getInstance(application)
 
     val events = database.eventDao().observeAll().stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList()
+    )
+
+    val inventoryItems = database.inventoryDao().observeAll().stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList()
+    )
+
+    val allDailyAccounts = database.dailyAccountDao().observeAll().stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList()
+    )
+
+    val allExpenses = database.expenseDao().observeAll().stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = emptyList()
@@ -210,6 +229,52 @@ class CCAdminViewModel(application: Application) : AndroidViewModel(application)
                 }
             }
             database.expenseDao().delete(expenseId)
+        }
+    }
+
+
+    fun saveInventoryItem(
+        existing: InventoryItemEntity?,
+        name: String,
+        category: String,
+        unit: String,
+        priceRupees: String,
+        shopName: String,
+        shopLocation: String,
+        supplierContact: String,
+        notes: String,
+        onResult: (String?) -> Unit
+    ) {
+        val cleanName = name.trim()
+        val price = MoneyFormatter.parseRupeesToPaise(priceRupees)
+        when {
+            cleanName.isEmpty() -> onResult("Enter an item name.")
+            price == null -> onResult("Enter a valid non-negative price with up to two decimals.")
+            else -> viewModelScope.launch {
+                runCatching {
+                    val item = InventoryItemEntity(
+                        id = existing?.id ?: UUID.randomUUID().toString(),
+                        name = cleanName,
+                        category = category.trim().ifEmpty { "Miscellaneous" },
+                        unit = unit.trim().ifEmpty { "unit" },
+                        currentPricePaise = price,
+                        shopName = shopName.trim(),
+                        shopLocation = shopLocation.trim(),
+                        supplierContact = supplierContact.trim(),
+                        notes = notes.trim(),
+                        lastUpdatedEpochMillis = System.currentTimeMillis()
+                    )
+                    if (existing == null) database.inventoryDao().insert(item)
+                    else database.inventoryDao().update(item)
+                }.onSuccess { onResult(null) }
+                    .onFailure { onResult(it.message ?: "Unable to save inventory item.") }
+            }
+        }
+    }
+
+    fun deleteInventoryItem(itemId: String) {
+        viewModelScope.launch {
+            database.inventoryDao().delete(itemId)
         }
     }
 

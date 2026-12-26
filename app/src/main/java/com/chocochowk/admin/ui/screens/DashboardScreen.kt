@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.chocochowk.admin.data.MoneyFormatter
 import com.chocochowk.admin.ui.theme.BrandRed
 import com.chocochowk.admin.ui.theme.Ink
 import com.chocochowk.admin.ui.theme.MutedInk
@@ -39,12 +40,17 @@ import com.chocochowk.admin.ui.theme.PureWhite
 fun DashboardScreen(
     eventCount: Int,
     activeEventCount: Int,
+    cashIncomePaise: Long,
+    upiIncomePaise: Long,
+    expenseTotalPaise: Long,
     onOpenEvents: () -> Unit,
     onOpenInventory: () -> Unit,
     onOpenShopping: () -> Unit,
     onOpenReports: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val incomeTotalPaise = cashIncomePaise + upiIncomePaise
+    val netTotalPaise = incomeTotalPaise - expenseTotalPaise
 
     Column(
         modifier = Modifier
@@ -144,6 +150,36 @@ fun DashboardScreen(
                     color = Ink.copy(alpha = 0.76f),
                     style = MaterialTheme.typography.bodyLarge
                 )
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                text = "Financial snapshot",
+                color = colors.onBackground,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleLarge
+            )
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = colors.surface)
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    DashboardMetric("Cash sales", MoneyFormatter.formatPaise(cashIncomePaise))
+                    DashboardMetric("UPI sales", MoneyFormatter.formatPaise(upiIncomePaise))
+                    DashboardMetric("Total income", MoneyFormatter.formatPaise(incomeTotalPaise), true)
+                    DashboardMetric("Total expenses", MoneyFormatter.formatPaise(expenseTotalPaise))
+                    DashboardMetric("Net profit / loss", MoneyFormatter.formatPaise(netTotalPaise), true)
+                    Text(
+                        text = "Totals include all events and are calculated from saved records.",
+                        color = colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
             }
         }
 
@@ -290,5 +326,20 @@ private fun QuickAccessCard(
                 style = MaterialTheme.typography.bodySmall
             )
         }
+    }
+}
+
+@Composable
+private fun DashboardMetric(
+    label: String,
+    amount: String,
+    emphasized: Boolean = false
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(label, fontWeight = if (emphasized) FontWeight.Bold else FontWeight.Normal)
+        Text(amount, fontWeight = if (emphasized) FontWeight.Bold else FontWeight.SemiBold)
     }
 }
