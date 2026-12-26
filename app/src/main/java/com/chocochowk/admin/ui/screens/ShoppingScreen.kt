@@ -40,6 +40,7 @@ import java.time.LocalDate
 @Composable
 fun ShoppingScreen(viewModel: CCAdminViewModel) {
     val events by viewModel.events.collectAsStateWithLifecycle()
+    val inventoryItems by viewModel.inventoryItems.collectAsStateWithLifecycle()
     var selectedEventId by remember { mutableStateOf<String?>(null) }
     var listDate by remember { mutableStateOf(LocalDate.now().toString()) }
     var selectedListId by remember { mutableStateOf<String?>(null) }
@@ -49,6 +50,7 @@ fun ShoppingScreen(viewModel: CCAdminViewModel) {
     var estimate by remember { mutableStateOf("") }
     var shopName by remember { mutableStateOf("") }
     var itemMessage by remember { mutableStateOf<String?>(null) }
+    var inventoryMessage by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(events) {
         if (selectedEventId == null || events.none { it.id == selectedEventId }) {
@@ -210,6 +212,35 @@ fun ShoppingScreen(viewModel: CCAdminViewModel) {
                 Text("Add to list")
             }
             itemMessage?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+
+            SectionTitle("Add from inventory")
+            if (inventoryItems.isEmpty()) {
+                EmptyHint("Your inventory is empty. Add reusable items in the Stock tab first.")
+            } else {
+                inventoryItems.forEach { inventoryItem ->
+                    AssistChip(
+                        onClick = {
+                            viewModel.addInventoryItemToShoppingList(
+                                selectedListId.orEmpty(),
+                                inventoryItem.id,
+                                "1 " + inventoryItem.unit
+                            ) { error ->
+                                inventoryMessage = error
+                                    ?: (inventoryItem.name + " added from inventory.")
+                            }
+                        },
+                        label = {
+                            Text(
+                                inventoryItem.name + " · " +
+                                    MoneyFormatter.formatPaise(inventoryItem.currentPricePaise)
+                            )
+                        }
+                    )
+                }
+            }
+            inventoryMessage?.let {
+                Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
 
             SectionTitle("List items")
             if (shoppingItems.isEmpty()) {

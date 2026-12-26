@@ -10,7 +10,8 @@
 - Record one daily cash/UPI account per event and date. Saving the same date updates that day's existing account.
 - Add daily and one-time expenses; event totals and net result are calculated from saved records.
 - Manage inventory items, units, latest prices, shop/location and supplier contact details.
-- Create shopping lists by event and intended date; add planned items and estimates.
+- Create shopping lists by event and intended date; add manual items or saved inventory items, with planned quantities and estimates.
+- Carry forward unpurchased items from the previous event shopping list when a new later-dated list is created.
 - Mark a shopping item purchased with its actual paid value. A Room transaction creates one linked expense and blocks duplicate purchase recording.
 - Attach multiple bill photos to an expense using Android's photo picker. Photos are copied to private app storage, previewed in the expense history and removed with their own expense.
 - Dashboard totals for cash, UPI, income, expenses and net result across recorded events.

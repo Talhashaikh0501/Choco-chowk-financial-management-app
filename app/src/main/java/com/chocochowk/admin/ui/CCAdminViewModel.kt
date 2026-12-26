@@ -356,10 +356,62 @@ class CCAdminViewModel(application: Application) : AndroidViewModel(application)
                         createdAtEpochMillis = System.currentTimeMillis()
                     )
                     dao.insertList(newList)
+
+                    val previousList = dao.findLatestListBeforeDate(
+                        eventId,
+                        date.toString()
+                    )
+                    val unpurchasedItems = previousList?.let {
+                        dao.findUnpurchasedItems(it.id)
+                    }.orEmpty()
+
+                    unpurchasedItems.forEach { previousItem ->
+                        dao.insertItem(
+                            previousItem.copy(
+                                id = UUID.randomUUID().toString(),
+                                shoppingListId = newList.id,
+                                isPurchased = false,
+                                actualPricePaise = null,
+                                generatedExpenseId = null
+                            )
+                        )
+                    }
+
                     newList.id
                 }
             }.onSuccess { onResult(it, null) }
                 .onFailure { onResult(null, it.message ?: "Unable to open shopping list.") }
+        }
+    }
+
+    fun addInventoryItemToShoppingList(
+        listId: String,
+        inventoryItemId: String,
+        quantity: String,
+        onResult: (String?) -> Unit
+    ) {
+        if (quantity.trim().isEmpty()) {
+            onResult("Enter a quantity.")
+            return
+        }
+
+        viewModelScope.launch {
+            runCatching {
+                val item = database.inventoryDao().findById(inventoryItemId)
+                    ?: error("This inventory item no longer exists.")
+                database.shoppingDao().insertItem(
+                    ShoppingItemEntity(
+                        id = UUID.randomUUID().toString(),
+                        shoppingListId = listId,
+                        inventoryItemId = item.id,
+                        itemName = item.name,
+                        quantity = quantity.trim(),
+                        estimatedPricePaise = item.currentPricePaise,
+                        shopName = item.shopName
+                    )
+                )
+            }.onSuccess { onResult(null) }
+                .onFailure { onResult(it.message ?: "Unable to add inventory item.") }
         }
     }
 

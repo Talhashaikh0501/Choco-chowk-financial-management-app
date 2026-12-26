@@ -106,6 +106,9 @@ interface ExpensePhotoDao {
 
 @Dao
 interface InventoryDao {
+    @Query("SELECT * FROM inventory_items WHERE id = :itemId LIMIT 1")
+    suspend fun findById(itemId: String): InventoryItemEntity?
+
     @Query("SELECT * FROM inventory_items ORDER BY name COLLATE NOCASE")
     fun observeAll(): Flow<List<InventoryItemEntity>>
 
@@ -138,6 +141,12 @@ abstract class ShoppingDao {
 
     @Query("SELECT * FROM shopping_lists WHERE eventId = :eventId AND intendedDate = :date LIMIT 1")
     abstract suspend fun findListForDate(eventId: String, date: String): ShoppingListEntity?
+
+    @Query("SELECT * FROM shopping_lists WHERE eventId = :eventId AND intendedDate < :date ORDER BY intendedDate DESC LIMIT 1")
+    abstract suspend fun findLatestListBeforeDate(eventId: String, date: String): ShoppingListEntity?
+
+    @Query("SELECT * FROM shopping_items WHERE shoppingListId = :listId AND isPurchased = 0 ORDER BY itemName COLLATE NOCASE")
+    abstract suspend fun findUnpurchasedItems(listId: String): List<ShoppingItemEntity>
 
     @Query("SELECT * FROM shopping_lists WHERE id = :listId LIMIT 1")
     abstract suspend fun findListById(listId: String): ShoppingListEntity?
