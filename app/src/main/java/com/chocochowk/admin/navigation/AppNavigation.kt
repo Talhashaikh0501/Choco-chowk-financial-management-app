@@ -130,7 +130,7 @@ fun CCAdminApp(viewModel: CCAdminViewModel) {
                 )
             }
             composable(AppRoutes.Inventory) { InventoryScreen() }
-            composable(AppRoutes.Shopping) { ShoppingScreen() }
+            composable(AppRoutes.Shopping) { ShoppingScreen(viewModel) }
             composable(AppRoutes.Reports) { ReportsScreen() }
         }
     }

@@ -47,21 +47,6 @@ fun InventoryScreen() {
 }
 
 @Composable
-fun ShoppingScreen() {
-    ModulePage(
-        title = "Shopping lists",
-        subtitle = "Plan purchases for the next event day.",
-        icon = Icons.Outlined.ShoppingCart,
-        phase = "SHOPPING LISTS · PHASE 7",
-        description = "Prepare tomorrow's shopping list, estimate costs, mark purchases and record actual prices without double-counting expenses.",
-        sections = listOf(
-            "Planned purchases" to "Items and estimated costs will be shown separately from actual spending.",
-            "Purchase history" to "Purchased items and their linked event expenses will remain traceable."
-        )
-    )
-}
-
-@Composable
 fun ReportsScreen() {
     ModulePage(
         title = "Reports",

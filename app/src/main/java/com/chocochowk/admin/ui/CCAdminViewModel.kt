@@ -8,6 +8,8 @@ import com.chocochowk.admin.data.DailyAccountEntity
 import com.chocochowk.admin.data.EventEntity
 import com.chocochowk.admin.data.ExpenseEntity
 import com.chocochowk.admin.data.MoneyFormatter
+import com.chocochowk.admin.data.ShoppingItemEntity
+import com.chocochowk.admin.data.ShoppingListEntity
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.flow.SharingStarted
@@ -152,4 +154,100 @@ class CCAdminViewModel(application: Application) : AndroidViewModel(application)
             database.eventDao().complete(eventId, System.currentTimeMillis())
         }
     }
+    fun observeShoppingLists(eventId: String) =
+        database.shoppingDao().observeListsForEvent(eventId)
+
+    fun observeShoppingItems(listId: String) =
+        database.shoppingDao().observeItems(listId)
+
+    fun createOrOpenShoppingList(
+        eventId: String,
+        intendedDate: String,
+        notes: String,
+        onResult: (String?, String?) -> Unit
+    ) {
+        val date = runCatching { LocalDate.parse(intendedDate.trim()) }.getOrNull()
+        if (date == null) {
+            onResult(null, "Enter the intended date as yyyy-MM-dd.")
+            return
+        }
+
+        viewModelScope.launch {
+            runCatching {
+                val dao = database.shoppingDao()
+                val existing = dao.findListForDate(eventId, date.toString())
+                if (existing != null) {
+                    existing.id
+                } else {
+                    val newList = ShoppingListEntity(
+                        id = UUID.randomUUID().toString(),
+                        eventId = eventId,
+                        intendedDate = date.toString(),
+                        notes = notes.trim(),
+                        createdAtEpochMillis = System.currentTimeMillis()
+                    )
+                    dao.insertList(newList)
+                    newList.id
+                }
+            }.onSuccess { onResult(it, null) }
+                .onFailure { onResult(null, it.message ?: "Unable to open shopping list.") }
+        }
+    }
+
+    fun addShoppingItem(
+        listId: String,
+        itemName: String,
+        quantity: String,
+        estimateRupees: String,
+        shopName: String,
+        onResult: (String?) -> Unit
+    ) {
+        val cleanName = itemName.trim()
+        val estimate = MoneyFormatter.parseRupeesToPaise(estimateRupees)
+        when {
+            cleanName.isEmpty() -> onResult("Enter an item name.")
+            quantity.trim().isEmpty() -> onResult("Enter a quantity.")
+            estimate == null -> onResult("Enter a valid estimate with up to two decimals.")
+            else -> viewModelScope.launch {
+                runCatching {
+                    database.shoppingDao().insertItem(
+                        ShoppingItemEntity(
+                            id = UUID.randomUUID().toString(),
+                            shoppingListId = listId,
+                            itemName = cleanName,
+                            quantity = quantity.trim(),
+                            estimatedPricePaise = estimate,
+                            shopName = shopName.trim()
+                        )
+                    )
+                }.onSuccess { onResult(null) }
+                    .onFailure { onResult(it.message ?: "Unable to save shopping item.") }
+            }
+        }
+    }
+
+    fun markShoppingItemPurchased(
+        itemId: String,
+        actualPriceRupees: String,
+        purchaseDate: String,
+        onResult: (String?) -> Unit
+    ) {
+        val actual = MoneyFormatter.parseRupeesToPaise(actualPriceRupees)
+        val date = runCatching { LocalDate.parse(purchaseDate.trim()) }.getOrNull()
+        when {
+            actual == null || actual <= 0L -> onResult("Enter the actual paid amount.")
+            date == null -> onResult("Enter the purchase date as yyyy-MM-dd.")
+            else -> viewModelScope.launch {
+                runCatching {
+                    database.shoppingDao().recordPurchase(itemId, actual, date.toString())
+                }.onSuccess { recorded ->
+                    onResult(
+                        if (recorded) null
+                        else "This item is already purchased or no longer available. No duplicate expense was added."
+                    )
+                }.onFailure { onResult(it.message ?: "Unable to record purchase.") }
+            }
+        }
+    }
+
 }

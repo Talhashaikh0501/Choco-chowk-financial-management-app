@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -122,4 +123,47 @@ interface ShoppingDao {
 
     @Query("SELECT * FROM shopping_lists WHERE eventId = :eventId AND intendedDate = :date LIMIT 1")
     suspend fun findListForDate(eventId: String, date: String): ShoppingListEntity?
+
+    @Query("SELECT * FROM shopping_lists WHERE id = :listId LIMIT 1")
+    suspend fun findListById(listId: String): ShoppingListEntity?
+
+    @Query("SELECT * FROM shopping_items WHERE id = :itemId LIMIT 1")
+    suspend fun findItemById(itemId: String): ShoppingItemEntity?
+
+    @Insert
+    suspend fun insertPurchaseExpense(expense: ExpenseEntity)
+
+    @Transaction
+    suspend fun recordPurchase(
+        itemId: String,
+        actualPricePaise: Long,
+        purchaseDate: String
+    ): Boolean {
+        val item = findItemById(itemId) ?: return false
+        if (item.isPurchased || item.generatedExpenseId != null) return false
+
+        val list = findListById(item.shoppingListId) ?: return false
+        val expenseId = java.util.UUID.randomUUID().toString()
+        insertPurchaseExpense(
+            ExpenseEntity(
+                id = expenseId,
+                eventId = list.eventId,
+                expenseDate = purchaseDate,
+                title = item.itemName + " purchase",
+                category = "Shopping purchase",
+                amountPaise = actualPricePaise,
+                notes = "Generated from shopping list for " + list.intendedDate,
+                isOneTime = false,
+                createdAtEpochMillis = System.currentTimeMillis()
+            )
+        )
+        updateItem(
+            item.copy(
+                isPurchased = true,
+                actualPricePaise = actualPricePaise,
+                generatedExpenseId = expenseId
+            )
+        )
+        return true
+    }
 }
