@@ -34,7 +34,7 @@ The present build is a working MVP foundation, not yet the fully verified produc
 - Gradle wrapper 9.6.0
 - Room 2.8.5 with KSP 2.3.16
 - Minimum Android API 26
-- Compile / target SDK 37
+- Compile / target SDK 36
 - Java toolchain target 17
 
 Financial amounts are stored as integer paise. Date values are stored as ISO calendar dates (yyyy-MM-dd). No floating-point arithmetic is used for money.
@@ -43,7 +43,7 @@ Financial amounts are stored as integer paise. Date values are stored as ISO cal
 
 1. Clone this repository.
 2. In Android Studio, choose **Open** and select the repository root (the folder containing `settings.gradle.kts`).
-3. Install Android SDK Platform 37 and Android SDK Build-Tools 36.0.0 when prompted.
+3. Install Android SDK Platform 36 and Android SDK Build-Tools 36.0.0 when prompted.
 4. Let Gradle sync complete.
 5. Run the **app** configuration on an API 26 or newer Android device.
 
