@@ -139,6 +139,9 @@ abstract class ShoppingDao {
     @Update
     abstract suspend fun updateItem(item: ShoppingItemEntity)
 
+    @Query("DELETE FROM shopping_items WHERE id = :itemId")
+    abstract suspend fun deleteItem(itemId: String)
+
     @Query("SELECT * FROM shopping_lists WHERE eventId = :eventId AND intendedDate = :date LIMIT 1")
     abstract suspend fun findListForDate(eventId: String, date: String): ShoppingListEntity?
 

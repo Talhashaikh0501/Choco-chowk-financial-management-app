@@ -447,6 +447,55 @@ class CCAdminViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun updateShoppingItem(
+        itemId: String,
+        itemName: String,
+        quantity: String,
+        estimateRupees: String,
+        shopName: String,
+        onResult: (String?) -> Unit
+    ) {
+        val cleanName = itemName.trim()
+        val estimate = MoneyFormatter.parseRupeesToPaise(estimateRupees)
+        when {
+            cleanName.isEmpty() -> onResult("Enter an item name.")
+            quantity.trim().isEmpty() -> onResult("Enter a quantity.")
+            estimate == null -> onResult("Enter a valid estimate with up to two decimals.")
+            else -> viewModelScope.launch {
+                runCatching {
+                    val existing = database.shoppingDao().findItemById(itemId)
+                        ?: error("This shopping item no longer exists.")
+                    require(!existing.isPurchased && existing.generatedExpenseId == null) {
+                        "Purchased items cannot be edited. Their actual expense is already recorded."
+                    }
+                    database.shoppingDao().updateItem(
+                        existing.copy(
+                            itemName = cleanName,
+                            quantity = quantity.trim(),
+                            estimatedPricePaise = estimate,
+                            shopName = shopName.trim()
+                        )
+                    )
+                }.onSuccess { onResult(null) }
+                    .onFailure { onResult(it.message ?: "Unable to update shopping item.") }
+            }
+        }
+    }
+
+    fun deleteShoppingItem(itemId: String, onResult: (String?) -> Unit = {}) {
+        viewModelScope.launch {
+            runCatching {
+                val item = database.shoppingDao().findItemById(itemId)
+                    ?: error("This shopping item no longer exists.")
+                require(!item.isPurchased && item.generatedExpenseId == null) {
+                    "Purchased items cannot be deleted because their expense has already been recorded."
+                }
+                database.shoppingDao().deleteItem(itemId)
+            }.onSuccess { onResult(null) }
+                .onFailure { onResult(it.message ?: "Unable to delete shopping item.") }
+        }
+    }
+
     fun markShoppingItemPurchased(
         itemId: String,
         actualPriceRupees: String,

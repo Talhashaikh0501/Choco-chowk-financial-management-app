@@ -12,13 +12,19 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -50,6 +56,7 @@ fun ShoppingScreen(viewModel: CCAdminViewModel) {
     var estimate by remember { mutableStateOf("") }
     var shopName by remember { mutableStateOf("") }
     var itemMessage by remember { mutableStateOf<String?>(null) }
+    var editingShoppingItemId by remember { mutableStateOf<String?>(null) }
     var inventoryMessage by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(events) {
@@ -192,24 +199,53 @@ fun ShoppingScreen(viewModel: CCAdminViewModel) {
             )
             Button(
                 onClick = {
-                    viewModel.addShoppingItem(
-                        selectedListId.orEmpty(),
-                        itemName,
-                        quantity,
-                        estimate,
-                        shopName
-                    ) { error ->
-                        itemMessage = error ?: "Item added."
+                    val currentItemId = editingShoppingItemId
+                    val result: (String?) -> Unit = { error ->
+                        itemMessage = error ?: if (currentItemId == null) "Item added." else "Item updated."
                         if (error == null) {
+                            editingShoppingItemId = null
                             itemName = ""
+                            quantity = "1"
                             estimate = ""
                             shopName = ""
                         }
                     }
+                    if (currentItemId == null) {
+                        viewModel.addShoppingItem(
+                            selectedListId.orEmpty(),
+                            itemName,
+                            quantity,
+                            estimate,
+                            shopName,
+                            result
+                        )
+                    } else {
+                        viewModel.updateShoppingItem(
+                            currentItemId,
+                            itemName,
+                            quantity,
+                            estimate,
+                            shopName,
+                            result
+                        )
+                    }
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Add to list")
+                Text(if (editingShoppingItemId == null) "Add to list" else "Update item")
+            }
+            if (editingShoppingItemId != null) {
+                TextButton(
+                    onClick = {
+                        editingShoppingItemId = null
+                        itemName = ""
+                        quantity = "1"
+                        estimate = ""
+                        shopName = ""
+                    }
+                ) {
+                    Text("Cancel editing")
+                }
             }
             itemMessage?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
 
@@ -249,6 +285,19 @@ fun ShoppingScreen(viewModel: CCAdminViewModel) {
                 shoppingItems.forEach { item ->
                     ShoppingItemCard(
                         item = item,
+                        onEdit = {
+                            editingShoppingItemId = item.id
+                            itemName = item.itemName
+                            quantity = item.quantity
+                            estimate = MoneyFormatter.formatPaise(item.estimatedPricePaise).removePrefix("₹")
+                            shopName = item.shopName
+                            itemMessage = "Editing " + item.itemName
+                        },
+                        onDelete = {
+                            viewModel.deleteShoppingItem(item.id) { error ->
+                                itemMessage = error ?: (item.itemName + " removed from the list.")
+                            }
+                        },
                         onPurchase = { actualPrice, purchaseDate, callback ->
                             viewModel.markShoppingItemPurchased(
                                 item.id,
@@ -271,6 +320,8 @@ fun ShoppingScreen(viewModel: CCAdminViewModel) {
 @Composable
 private fun ShoppingItemCard(
     item: ShoppingItemEntity,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
     onPurchase: (String, String, (String?) -> Unit) -> Unit
 ) {
     var actualPrice by remember(item.id) { mutableStateOf("") }
@@ -308,6 +359,20 @@ private fun ShoppingItemCard(
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.labelSmall
                 )
+                if (!item.isPurchased) {
+                    IconButton(onClick = onEdit) {
+                        Icon(
+                            imageVector = Icons.Outlined.Edit,
+                            contentDescription = "Edit " + item.itemName
+                        )
+                    }
+                    IconButton(onClick = onDelete) {
+                        Icon(
+                            imageVector = Icons.Outlined.Delete,
+                            contentDescription = "Delete " + item.itemName
+                        )
+                    }
+                }
             }
             ShoppingTotalLine(
                 "Estimate",
