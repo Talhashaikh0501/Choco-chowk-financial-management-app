@@ -279,7 +279,7 @@ fun DashboardScreen(
 
         Spacer(modifier = Modifier.height(2.dp))
         Text(
-            text = "CHОCO CHOWK  ·  BUSINESS MANAGEMENT",
+            text = "CHOCO CHOWK  ·  BUSINESS MANAGEMENT",
             color = colors.onSurfaceVariant,
             letterSpacing = 0.8.sp,
             style = MaterialTheme.typography.labelSmall

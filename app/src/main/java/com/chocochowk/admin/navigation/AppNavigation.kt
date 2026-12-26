@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -77,7 +78,7 @@ fun CCAdminApp(
             NavigationBar(
                 containerColor = colors.surface,
                 contentColor = colors.onSurface,
-                tonalElevation = androidx.compose.ui.unit.dp(2)
+                tonalElevation = 2.dp
             ) {
                 AppRoutes.destinations.forEach { destination ->
                     NavigationBarItem(
