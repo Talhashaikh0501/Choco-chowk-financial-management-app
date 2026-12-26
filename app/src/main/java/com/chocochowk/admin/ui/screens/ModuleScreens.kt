@@ -32,21 +32,6 @@ import androidx.compose.ui.unit.sp
 import com.chocochowk.admin.ui.theme.BrandRed
 
 @Composable
-fun InventoryScreen() {
-    ModulePage(
-        title = "Inventory",
-        subtitle = "Keep your products, supplies and supplier details together.",
-        icon = Icons.Outlined.Inventory2,
-        phase = "INVENTORY · PHASE 8",
-        description = "Build a reusable catalogue of ingredients, packaging, units, prices, shops and supplier contacts.",
-        sections = listOf(
-            "Item catalogue" to "Your saved items and latest known prices will appear here.",
-            "Supplier details" to "Shop locations, supplier contacts and notes will be stored with each item."
-        )
-    )
-}
-
-@Composable
 private fun ModulePage(
     title: String,
     subtitle: String,
