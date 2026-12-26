@@ -1,0 +1,125 @@
+package com.chocochowk.admin.data
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface EventDao {
+    @Query("SELECT * FROM events ORDER BY isCompleted ASC, startDate DESC, createdAtEpochMillis DESC")
+    fun observeAll(): Flow<List<EventEntity>>
+
+    @Query("SELECT * FROM events WHERE id = :eventId LIMIT 1")
+    fun observeById(eventId: String): Flow<EventEntity?>
+
+    @Insert
+    suspend fun insert(event: EventEntity)
+
+    @Update
+    suspend fun update(event: EventEntity)
+
+    @Query("UPDATE events SET isCompleted = 1, completedAtEpochMillis = :completedAt WHERE id = :eventId")
+    suspend fun complete(eventId: String, completedAt: Long)
+
+    @Query("SELECT COUNT(*) FROM events WHERE isCompleted = 0")
+    fun observeActiveCount(): Flow<Int>
+}
+
+@Dao
+interface DailyAccountDao {
+    @Query("SELECT * FROM daily_accounts WHERE eventId = :eventId ORDER BY date DESC")
+    fun observeForEvent(eventId: String): Flow<List<DailyAccountEntity>>
+
+    @Query("SELECT * FROM daily_accounts WHERE eventId = :eventId AND date = :date LIMIT 1")
+    suspend fun findForDate(eventId: String, date: String): DailyAccountEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun save(account: DailyAccountEntity)
+
+    @Query("SELECT COALESCE(SUM(cashSalesPaise + upiSalesPaise), 0) FROM daily_accounts WHERE eventId = :eventId")
+    fun observeIncomeTotal(eventId: String): Flow<Long>
+
+    @Query("SELECT COALESCE(SUM(cashSalesPaise), 0) FROM daily_accounts WHERE eventId = :eventId")
+    fun observeCashTotal(eventId: String): Flow<Long>
+
+    @Query("SELECT COALESCE(SUM(upiSalesPaise), 0) FROM daily_accounts WHERE eventId = :eventId")
+    fun observeUpiTotal(eventId: String): Flow<Long>
+}
+
+@Dao
+interface ExpenseDao {
+    @Query("SELECT * FROM expenses WHERE eventId = :eventId ORDER BY expenseDate DESC, createdAtEpochMillis DESC")
+    fun observeForEvent(eventId: String): Flow<List<ExpenseEntity>>
+
+    @Query("SELECT * FROM expenses WHERE eventId = :eventId AND expenseDate = :date ORDER BY createdAtEpochMillis DESC")
+    fun observeForDay(eventId: String, date: String): Flow<List<ExpenseEntity>>
+
+    @Insert
+    suspend fun insert(expense: ExpenseEntity)
+
+    @Update
+    suspend fun update(expense: ExpenseEntity)
+
+    @Query("DELETE FROM expenses WHERE id = :expenseId")
+    suspend fun delete(expenseId: String)
+
+    @Query("SELECT COALESCE(SUM(amountPaise), 0) FROM expenses WHERE eventId = :eventId")
+    fun observeTotal(eventId: String): Flow<Long>
+
+    @Query("SELECT COALESCE(SUM(amountPaise), 0) FROM expenses WHERE eventId = :eventId AND isOneTime = 0")
+    fun observeDailyExpenseTotal(eventId: String): Flow<Long>
+
+    @Query("SELECT COALESCE(SUM(amountPaise), 0) FROM expenses WHERE eventId = :eventId AND isOneTime = 1")
+    fun observeOneTimeExpenseTotal(eventId: String): Flow<Long>
+}
+
+@Dao
+interface ExpensePhotoDao {
+    @Query("SELECT * FROM expense_photos WHERE expenseId = :expenseId ORDER BY addedAtEpochMillis")
+    fun observeForExpense(expenseId: String): Flow<List<ExpensePhotoEntity>>
+
+    @Insert
+    suspend fun insert(photo: ExpensePhotoEntity)
+
+    @Query("DELETE FROM expense_photos WHERE id = :photoId")
+    suspend fun delete(photoId: String)
+}
+
+@Dao
+interface InventoryDao {
+    @Query("SELECT * FROM inventory_items ORDER BY name COLLATE NOCASE")
+    fun observeAll(): Flow<List<InventoryItemEntity>>
+
+    @Insert
+    suspend fun insert(item: InventoryItemEntity)
+
+    @Update
+    suspend fun update(item: InventoryItemEntity)
+
+    @Query("DELETE FROM inventory_items WHERE id = :itemId")
+    suspend fun delete(itemId: String)
+}
+
+@Dao
+interface ShoppingDao {
+    @Query("SELECT * FROM shopping_lists WHERE eventId = :eventId ORDER BY intendedDate DESC")
+    fun observeListsForEvent(eventId: String): Flow<List<ShoppingListEntity>>
+
+    @Query("SELECT * FROM shopping_items WHERE shoppingListId = :listId ORDER BY itemName COLLATE NOCASE")
+    fun observeItems(listId: String): Flow<List<ShoppingItemEntity>>
+
+    @Insert
+    suspend fun insertList(list: ShoppingListEntity)
+
+    @Insert
+    suspend fun insertItem(item: ShoppingItemEntity)
+
+    @Update
+    suspend fun updateItem(item: ShoppingItemEntity)
+
+    @Query("SELECT * FROM shopping_lists WHERE eventId = :eventId AND intendedDate = :date LIMIT 1")
+    suspend fun findListForDate(eventId: String, date: String): ShoppingListEntity?
+}
