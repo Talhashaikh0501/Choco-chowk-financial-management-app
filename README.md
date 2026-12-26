@@ -15,7 +15,7 @@
 - Mark a shopping item purchased with its actual paid value. A Room transaction creates one linked expense and blocks duplicate purchase recording.
 - Attach multiple bill photos to an expense using Android's photo picker. Photos are copied to private app storage, previewed in the expense history and removed with their own expense.
 - Dashboard totals for cash, UPI, income, expenses and net result across recorded events.
-- Per-event reports with daily accounting, category expenses and net profit/loss.
+- All-events financial totals and per-event comparisons, with daily accounting, category expenses and net profit/loss.
 - Export a selected event report to PDF and Excel (.xlsx) using Android's document picker.
 - Event completion confirmation with the final figures from saved records.
 
@@ -23,7 +23,7 @@ The app stores data locally on the device. Routine accounting does not require a
 
 ## Remaining work before a production release
 
-- Overall cross-event comparisons and more detailed trend analysis.
+- More detailed financial trend analysis over time.
 - Add camera capture, embed bill images in PDF where appropriate, and validate exports with real documents.
 - Full real-device testing, a device-to-device restore exercise, accessibility checks, release signing and export validation.
 

@@ -42,6 +42,8 @@ import kotlinx.coroutines.withContext
 @Composable
 fun ReportsScreen(viewModel: CCAdminViewModel) {
     val events by viewModel.events.collectAsStateWithLifecycle()
+    val allDailyAccounts by viewModel.allDailyAccounts.collectAsStateWithLifecycle()
+    val allExpenses by viewModel.allExpenses.collectAsStateWithLifecycle()
     var selectedEventId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(events) {
@@ -156,6 +158,48 @@ fun ReportsScreen(viewModel: CCAdminViewModel) {
             text = "Summaries are calculated from saved local accounting records.",
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+
+        Text(
+            text = "All events",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold
+        )
+        val allCash = allDailyAccounts.sumOf { it.cashSalesPaise }
+        val allUpi = allDailyAccounts.sumOf { it.upiSalesPaise }
+        val allIncome = allCash + allUpi
+        val allExpenseTotal = allExpenses.sumOf { it.amountPaise }
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer
+            )
+        ) {
+            Column(
+                modifier = Modifier.padding(17.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                ReportLine("Cash sales", MoneyFormatter.formatPaise(allCash))
+                ReportLine("UPI sales", MoneyFormatter.formatPaise(allUpi))
+                ReportLine("Total income", MoneyFormatter.formatPaise(allIncome), true)
+                ReportLine("Total expenses", MoneyFormatter.formatPaise(allExpenseTotal))
+                ReportLine(
+                    "Overall net profit / loss",
+                    MoneyFormatter.formatPaise(allIncome - allExpenseTotal),
+                    true
+                )
+            }
+        }
+        if (events.isNotEmpty()) {
+            Text(
+                text = "Event comparison",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+            events.forEach { event ->
+                EventComparisonCard(event = event, viewModel = viewModel)
+            }
+        }
 
         if (events.isEmpty()) {
             ReportHint("Create an event and enter its daily accounts and expenses to see financial reports.")
@@ -360,6 +404,65 @@ fun ReportsScreen(viewModel: CCAdminViewModel) {
                 }
             }
         )
+    }
+}
+
+
+@Composable
+private fun EventComparisonCard(
+    event: com.chocochowk.admin.data.EventEntity,
+    viewModel: CCAdminViewModel
+) {
+    val accounts by remember(event.id) {
+        viewModel.observeDailyAccounts(event.id)
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val expenses by remember(event.id) {
+        viewModel.observeExpenses(event.id)
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
+
+    val income = accounts.sumOf { it.cashSalesPaise + it.upiSalesPaise }
+    val expenseTotal = expenses.sumOf { it.amountPaise }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(15.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = event.name,
+                    modifier = Modifier.weight(1f),
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = if (event.isCompleted) "COMPLETED" else "LIVE",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Text(
+                text = event.startDate + " — " + event.endDate,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall
+            )
+            ReportLine("Income", MoneyFormatter.formatPaise(income))
+            ReportLine("Expenses", MoneyFormatter.formatPaise(expenseTotal))
+            ReportLine(
+                "Net result",
+                MoneyFormatter.formatPaise(income - expenseTotal),
+                true
+            )
+        }
     }
 }
 

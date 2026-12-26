@@ -44,6 +44,7 @@ class MainActivityTest {
 
         composeRule.onNodeWithContentDescription("Open Reports").performClick()
         composeRule.onNodeWithText("Financial reports").assertIsDisplayed()
+        composeRule.onNodeWithText("All events").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Backup & recovery").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Back up all app data").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Restore from backup").performScrollTo().assertIsDisplayed()
