@@ -23,14 +23,11 @@ The app stores data locally on the device. Routine accounting does not require a
 
 ## Remaining work before a production release
 
-- Edit event details and edit existing expense records without recreating them.
-- Carry forward unpurchased shopping items and improve shopping-list editing.
-- Link inventory catalogue items directly into shopping lists.
-- Overall event comparisons and device-level restore testing.
+- Overall cross-event comparisons and more detailed trend analysis.
 - Add camera capture, embed bill images in PDF where appropriate, and validate exports with real documents.
-- Full device testing, instrumented test execution, accessibility checks, release signing and recovery testing.
+- Full real-device testing, a device-to-device restore exercise, accessibility checks, release signing and export validation.
 
-This is a feature-bearing MVP, not yet a fully verified production release. Keep an independent backup of business records until backup/restore has been implemented and tested.
+This is a feature-bearing MVP, not yet a fully verified production release. Create regular ZIP backups and test a restore before relying on the app as the only copy of business records.
 
 ## Technology
 

@@ -141,7 +141,9 @@ object BackupManager {
                                 }
                                 fileOutput.fd.sync()
                             }
-                            stagedPhotos[entry.name] = destination
+                            require(stagedPhotos.put(entry.name, destination) == null) {
+                                "Backup contains duplicate photo file entries."
+                            }
                         }
                         else -> error("Backup contains an unexpected entry: " + entry.name)
                     }
@@ -172,6 +174,13 @@ object BackupManager {
             require(photosAreUniqueAndValid(manifest.getJSONArray("expensePhotos"), expenseIds)) {
                 "A bill photo references a missing expense or has duplicate metadata."
             }
+            val photoArray = manifest.getJSONArray("expensePhotos")
+            val expectedPhotoEntries = (0 until photoArray.length())
+                .map { photoArray.getJSONObject(it).getString("fileEntry") }
+                .toSet()
+            require(stagedPhotos.keys == expectedPhotoEntries) {
+                "Backup contains missing or unreferenced bill photo files."
+            }
             require(shoppingLists.all { it.eventId in eventIds }) { "A shopping list references a missing event." }
             require(shoppingItems.all {
                 it.shoppingListId in listIds &&
@@ -183,7 +192,6 @@ object BackupManager {
             oldPhotoPaths = oldPhotos.map { it.filePath }.toSet()
 
             val restoredPhotos = mutableListOf<ExpensePhotoEntity>()
-            val photoArray = manifest.getJSONArray("expensePhotos")
             for (index in 0 until photoArray.length()) {
                 val item = photoArray.getJSONObject(index)
                 val id = item.getString("id")
@@ -271,6 +279,7 @@ object BackupManager {
             if (!expenseId.matches(Regex("[A-Za-z0-9-]{1,80}"))) return false
             if (expenseId !in expenseIds) return false
             if (!entry.matches(Regex("photos/[A-Za-z0-9-]{1,80}\\.[a-z0-9]{2,5}"))) return false
+            if (entry.substringAfter("photos/").substringBeforeLast('.') != id) return false
             if (!seenIds.add(id) || !seenEntries.add(entry)) return false
         }
         return true

@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -43,8 +44,8 @@ class MainActivityTest {
 
         composeRule.onNodeWithContentDescription("Open Reports").performClick()
         composeRule.onNodeWithText("Financial reports").assertIsDisplayed()
-        composeRule.onNodeWithText("Backup & recovery").assertIsDisplayed()
-        composeRule.onNodeWithText("Back up all app data").assertIsDisplayed()
-        composeRule.onNodeWithText("Restore from backup").assertIsDisplayed()
+        composeRule.onNodeWithText("Backup & recovery").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Back up all app data").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Restore from backup").performScrollTo().assertIsDisplayed()
     }
 }
