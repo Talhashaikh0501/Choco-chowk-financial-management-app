@@ -19,7 +19,7 @@ class MainActivityTest {
     @Test
     fun dashboardShowsDatabaseDrivenEventSummary() {
         composeRule.onNodeWithText("Your business overview").assertIsDisplayed()
-        composeRule.onNodeWithText("EVENTS AT A GLANCE").assertIsDisplayed()
+        composeRule.onNodeWithText("Financial snapshot").assertIsDisplayed()
         composeRule.onNodeWithText("Quick access").assertIsDisplayed()
     }
 
@@ -29,14 +29,18 @@ class MainActivityTest {
         composeRule.onNodeWithText("Your events").assertIsDisplayed()
         composeRule.onNodeWithText("New event").performClick()
         composeRule.onNodeWithText("Create event").assertIsDisplayed()
+        composeRule.onNodeWithText("Event name *").assertIsDisplayed()
     }
 
     @Test
-    fun mainWorkspaceTabsRemainReachable() {
+    fun inventoryShoppingAndReportsScreensAreReachable() {
         composeRule.onNodeWithContentDescription("Open Inventory").performClick()
-        composeRule.onNodeWithText("INVENTORY · PHASE 8").assertIsDisplayed()
+        composeRule.onNodeWithText("Inventory").assertIsDisplayed()
+        composeRule.onNodeWithText("ADD INVENTORY ITEM").assertIsDisplayed()
+
         composeRule.onNodeWithContentDescription("Open Shopping Lists").performClick()
-        composeRule.onNodeWithText("SHOPPING LISTS · PHASE 7").assertIsDisplayed()
+        composeRule.onNodeWithText("Shopping lists").assertIsDisplayed()
+
         composeRule.onNodeWithContentDescription("Open Reports").performClick()
         composeRule.onNodeWithText("Financial reports").assertIsDisplayed()
     }

@@ -1,4 +1,4 @@
-name: Android build
+name: Android build and unit tests
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   assemble:
-    name: Compile debug APK
+    name: Build APK and run unit tests
     runs-on: ubuntu-latest
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
@@ -37,5 +37,13 @@ jobs:
             "build-tools;36.0.0" \
             "platform-tools"
 
-      - name: Build debug APK
-        run: ./gradlew --no-daemon --stacktrace assembleDebug
+      - name: Build debug APK and run JVM unit tests
+        run: ./gradlew --no-daemon --stacktrace assembleDebug testDebugUnitTest
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: cc-admin-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
