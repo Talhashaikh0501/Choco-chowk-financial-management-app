@@ -9,7 +9,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -19,13 +22,19 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chocochowk.admin.data.MoneyFormatter
+import com.chocochowk.admin.data.ReportExporter
 import com.chocochowk.admin.ui.CCAdminViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun ReportsScreen(viewModel: CCAdminViewModel) {
@@ -45,6 +54,56 @@ fun ReportsScreen(viewModel: CCAdminViewModel) {
     val expenses by remember(selectedEventId) {
         viewModel.observeExpenses(selectedEventId.orEmpty())
     }.collectAsStateWithLifecycle(initialValue = emptyList())
+
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var exportMessage by remember { mutableStateOf<String?>(null) }
+
+    val pdfLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        val exportEvent = selectedEvent
+        if (uri != null && exportEvent != null) {
+            val accountSnapshot = accounts.toList()
+            val expenseSnapshot = expenses.toList()
+            scope.launch {
+                exportMessage = try {
+                    withContext(Dispatchers.IO) {
+                        ReportExporter.exportPdf(
+                            context, uri, exportEvent, accountSnapshot, expenseSnapshot
+                        )
+                    }
+                    "PDF report saved."
+                } catch (exception: Exception) {
+                    "PDF export failed: " + (exception.message ?: "Unknown error.")
+                }
+            }
+        }
+    }
+
+    val excelLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument(
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
+    ) { uri ->
+        val exportEvent = selectedEvent
+        if (uri != null && exportEvent != null) {
+            val accountSnapshot = accounts.toList()
+            val expenseSnapshot = expenses.toList()
+            scope.launch {
+                exportMessage = try {
+                    withContext(Dispatchers.IO) {
+                        ReportExporter.exportXlsx(
+                            context, uri, exportEvent, accountSnapshot, expenseSnapshot
+                        )
+                    }
+                    "Excel workbook saved."
+                } catch (exception: Exception) {
+                    "Excel export failed: " + (exception.message ?: "Unknown error.")
+                }
+            }
+        }
+    }
 
     val cashTotal = accounts.sumOf { it.cashSalesPaise }
     val upiTotal = accounts.sumOf { it.upiSalesPaise }
@@ -179,7 +238,30 @@ fun ReportsScreen(viewModel: CCAdminViewModel) {
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
-            ReportHint("The totals above are live. PDF and Excel file generation will be added as a separate export step.")
+            ReportHint("Export a PDF report or an Excel workbook for the selected event.")
+            Button(
+                onClick = {
+                    selectedEvent?.let {
+                        pdfLauncher.launch("CC Admin - " + it.name + ".pdf")
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = selectedEvent != null
+            ) {
+                Text("Export PDF")
+            }
+            Button(
+                onClick = {
+                    selectedEvent?.let {
+                        excelLauncher.launch("CC Admin - " + it.name + ".xlsx")
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = selectedEvent != null
+            ) {
+                Text("Export Excel")
+            }
+            exportMessage?.let { ReportHint(it) }
         }
     }
 }

@@ -1,26 +1,43 @@
 # C.C. Admin
 
-**C.C. Admin** is an offline-first Android accounting app for the Choco Chowk event business.
+**C.C. Admin** is an offline-first Android event accounting app for the Choco Chowk business.
 
-## Phase 1 status
+## Current working features
 
-This commit establishes the native Android project and branded app shell. It does **not** yet store event accounts, expenses, inventory, shopping lists, bill photos, or reports. Those features are scheduled for the later roadmap phases.
+- Android app built with Kotlin, Jetpack Compose and Material 3.
+- Local Room database for events, daily accounts, expenses, expense-photo references, inventory, shopping lists and items.
+- Create and complete events; completed events remain available.
+- Record one daily cash/UPI account per event and date. Saving the same date edits that daily record.
+- Add daily and one-time expenses; event totals and net result are calculated from saved records.
+- Manage inventory items, units, latest prices and supplier details.
+- Create shopping lists for event dates, record estimated and actual prices, and create a linked expense once when an item is marked purchased.
+- Per-event financial summaries, daily sales breakdown and expense categories.
+- Export a selected event report to PDF and Excel (.xlsx).
 
-## Current app navigation
+The application stores data locally on the device. It does not require a cloud account or network connection for routine accounting.
 
-The bottom navigation currently opens Dashboard, Events, Inventory, Shopping and Reports. These are navigable workspace shells, not completed accounting modules yet.
+## Still to complete and verify
+
+- Bill-photo picking, copying into persistent app storage, and image viewing/removal.
+- Editing event details and direct edit controls for existing expense entries.
+- Carrying forward unpurchased items and richer shopping-list editing.
+- Overall multi-event comparisons, backup/restore and additional recovery safeguards.
+- End-event confirmation with a printable final reconciliation.
+- Device testing, export validation and full release checks.
+
+The present build is a working MVP foundation, not yet the fully verified production release.
 
 ## Technology
 
-- Kotlin with the Kotlin Compose compiler plugin
-- Jetpack Compose and Material 3
+- Kotlin 2.5.0 and Jetpack Compose
 - Android Gradle Plugin 9.4.1
 - Gradle wrapper 9.6.0
+- Room 2.8.5 with KSP 2.3.16
 - Minimum Android API 26
 - Compile / target SDK 37
-- Java target 17
+- Java toolchain target 17
 
-The project is structured to add a Room-backed local database and MVVM architecture in upcoming phases. Financial amounts will be stored as integer paise, not floating-point values.
+Financial amounts are stored as integer paise. Date values are stored as ISO calendar dates (yyyy-MM-dd). No floating-point arithmetic is used for money.
 
 ## Open in Android Studio
 
@@ -28,7 +45,7 @@ The project is structured to add a Room-backed local database and MVVM architect
 2. In Android Studio, choose **Open** and select the repository root (the folder containing `settings.gradle.kts`).
 3. Install Android SDK Platform 37 and Android SDK Build-Tools 36.0.0 when prompted.
 4. Let Gradle sync complete.
-5. Run the **app** configuration on an API 26 or newer emulator/device.
+5. Run the **app** configuration on an API 26 or newer Android device.
 
 ## Windows commands
 
@@ -38,13 +55,13 @@ cd Choco-chowk-financial-management-app
 .\gradlew.bat assembleDebug
 ```
 
-Run local unit tests:
+Run JVM unit tests:
 
 ```powershell
 .\gradlew.bat testDebugUnitTest
 ```
 
-Run the Compose launch smoke test with an emulator/device connected:
+Run Android instrumented tests with a connected phone:
 
 ```powershell
 .\gradlew.bat connectedDebugAndroidTest
@@ -54,20 +71,20 @@ Debug APK output: `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Roadmap
 
-1. Android foundation and project setup
-2. UI design system and navigation
-3. Room database and domain architecture
-4. Home dashboard
-5. Event creation and live event dashboard
-6. Daily accounts and expenses
-7. Next-day shopping lists
-8. Inventory and supplier information
-9. Bill photos and attachments
-10. End-event workflow and completed-event editing
-11. Reports, PDF and Excel exports
-12. Backup, export and recovery
-13. Testing, bug fixes and APK delivery
+1. Android foundation and project setup — complete
+2. UI design system and navigation — complete
+3. Room database architecture — complete
+4. Dashboard and event overview — MVP implemented
+5. Event creation and live event view — MVP implemented
+6. Daily accounts and expenses — MVP implemented
+7. Shopping lists and purchase tracking — MVP implemented
+8. Inventory and supplier information — MVP implemented
+9. Bill photos and attachments — pending
+10. End-event workflow and completed-event editing — basic completion implemented; richer edit/reconciliation pending
+11. Reports, PDF and Excel exports — basic per-event exports implemented; further validation pending
+12. Backup, export and recovery — pending
+13. Full testing, bug fixes and release APK — pending
 
 ## Data and privacy
 
-No remote service or cloud account is required by the Phase 1 app shell. No financial data is collected or persisted yet. Do not commit signing keys, passwords, API tokens, or private data to this public repository.
+The app currently writes accounting records to a local Room database on the device. The database is not synced to another phone or cloud service. Exported reports are saved only to the destination selected by the user. Do not commit signing keys, passwords, API tokens or private business data to this public repository.
