@@ -3,6 +3,7 @@ package com.chocochowk.admin.navigation
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Assessment
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.EventNote
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Inventory2
@@ -27,6 +28,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.chocochowk.admin.ui.CCAdminViewModel
+import com.chocochowk.admin.ui.ChocoChowkAiViewModel
+import com.chocochowk.admin.ui.screens.ChocoChowkAiScreen
 import com.chocochowk.admin.ui.screens.DashboardScreen
 import com.chocochowk.admin.ui.screens.EventDetailScreen
 import com.chocochowk.admin.ui.screens.EventsScreen
@@ -48,19 +51,22 @@ private object AppRoutes {
     const val Inventory = "inventory"
     const val Shopping = "shopping"
     const val Reports = "reports"
+    const val Ai = "choco_chowk_ai"
 
     val destinations = listOf(
         AppDestination(Dashboard, "Home", "Open Home", Icons.Outlined.Home),
         AppDestination(Events, "Events", "Open Events", Icons.Outlined.EventNote),
         AppDestination(Inventory, "Stock", "Open Inventory", Icons.Outlined.Inventory2),
         AppDestination(Shopping, "Lists", "Open Shopping Lists", Icons.Outlined.ShoppingCart),
-        AppDestination(Reports, "Reports", "Open Reports", Icons.Outlined.Assessment)
+        AppDestination(Reports, "Reports", "Open Reports", Icons.Outlined.Assessment),
+        AppDestination(Ai, "AI", "Open Choco Chowk AI", Icons.Outlined.AutoAwesome)
     )
 }
 
 @Composable
 fun CCAdminApp(
     viewModel: CCAdminViewModel,
+    aiViewModel: ChocoChowkAiViewModel,
     isDarkTheme: Boolean,
     onToggleTheme: () -> Unit
 ) {
@@ -135,9 +141,7 @@ fun CCAdminApp(
             composable(AppRoutes.Events) {
                 EventsScreen(
                     viewModel = viewModel,
-                    onOpenEvent = { eventId ->
-                        navController.navigate("event/$eventId")
-                    }
+                    onOpenEvent = { eventId -> navController.navigate("event/$eventId") }
                 )
             }
             composable(
@@ -154,6 +158,7 @@ fun CCAdminApp(
             composable(AppRoutes.Inventory) { InventoryScreen(viewModel) }
             composable(AppRoutes.Shopping) { ShoppingScreen(viewModel) }
             composable(AppRoutes.Reports) { ReportsScreen(viewModel) }
+            composable(AppRoutes.Ai) { ChocoChowkAiScreen(aiViewModel) }
         }
     }
 }

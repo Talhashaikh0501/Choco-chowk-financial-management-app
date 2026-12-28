@@ -9,10 +9,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.chocochowk.admin.navigation.CCAdminApp
 import com.chocochowk.admin.ui.CCAdminViewModel
+import com.chocochowk.admin.ui.ChocoChowkAiViewModel
 import com.chocochowk.admin.ui.theme.CCAdminTheme
 
 class MainActivity : ComponentActivity() {
     private val adminViewModel: CCAdminViewModel by viewModels()
+    private val aiViewModel: ChocoChowkAiViewModel by viewModels()
     private var isDarkTheme by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -25,6 +27,7 @@ class MainActivity : ComponentActivity() {
             CCAdminTheme(darkTheme = isDarkTheme) {
                 CCAdminApp(
                     viewModel = adminViewModel,
+                    aiViewModel = aiViewModel,
                     isDarkTheme = isDarkTheme,
                     onToggleTheme = {
                         isDarkTheme = !isDarkTheme

@@ -21,6 +21,19 @@
 
 The app stores data locally on the device. Routine accounting does not require a cloud account or network connection.
 
+## Choco Chowk AI (initial release)
+
+- Groq-powered assistant available from the AI item in the bottom navigation.
+- API key, model ID and HTTPS API base URL can be configured inside the app.
+- API keys are encrypted locally using Android Keystore; they are not committed to the repository.
+- The assistant reads a snapshot of saved events, daily cash/UPI sales, expenses, inventory and shopping records from Room.
+- Local keyword-based retrieval selects relevant records to include with each question. This is an initial retrieval-grounded implementation, not yet embedding/vector RAG.
+- AI access is read-only. It cannot create, edit or delete accounting records.
+- Questions and selected business context are sent to Groq. The app's accounting database remains local on the phone.
+- Groq access requires an internet connection and a valid API key/model.
+
+The first AI release intentionally prioritizes safe, read-only analysis. Vector embeddings, advanced forecasting, interactive chart generation and controlled tool-calling are future enhancements.
+
 ## Remaining work before a production release
 
 - More detailed financial trend analysis over time.
