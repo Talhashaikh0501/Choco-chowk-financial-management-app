@@ -121,7 +121,7 @@ fun ChocoChowkAiScreen(viewModel: ChocoChowkAiViewModel) {
             shape = RoundedCornerShape(16.dp)
         ) {
             Text(
-                "Connected to this phone's saved records. Your question and relevant retrieved records are sent to Groq for a response.",
+                "Your saved chat history and preferences stay on this phone. Your question, relevant chat context, saved preferences and selected business records are sent to Groq to generate each response.",
                 modifier = Modifier.padding(12.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant
