@@ -1,5 +1,6 @@
 package com.chocochowk.admin.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
@@ -38,6 +40,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -52,6 +57,8 @@ private data class ChatMessage(val role: String, val content: String)
 fun ChocoChowkAiScreen(viewModel: ChocoChowkAiViewModel) {
     val colors = MaterialTheme.colorScheme
     val scope = rememberCoroutineScope()
+    val clipboardManager = LocalClipboardManager.current
+    val context = LocalContext.current
     val messages = remember {
         mutableStateListOf(
             ChatMessage(
@@ -128,12 +135,33 @@ fun ChocoChowkAiScreen(viewModel: ChocoChowkAiViewModel) {
                         ),
                         tonalElevation = if (isUser) 0.dp else 1.dp
                     ) {
-                        Text(
-                            message.content,
+                        Column(
                             modifier = Modifier.fillMaxWidth(0.88f).padding(13.dp),
-                            color = if (isUser) colors.onPrimaryContainer else colors.onSurface,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                if (isUser) message.content else formatAiResponse(message.content),
+                                color = if (isUser) colors.onPrimaryContainer else colors.onSurface,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            if (!isUser) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    TextButton(
+                                        onClick = {
+                                            clipboardManager.setText(AnnotatedString(formatAiResponse(message.content)))
+                                            Toast.makeText(context, "Response copied", Toast.LENGTH_SHORT).show()
+                                        }
+                                    ) {
+                                        Icon(Icons.Outlined.ContentCopy, contentDescription = null)
+                                        Text("Copy")
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -278,4 +306,23 @@ private fun AiSettingsDialog(
             TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
+}
+
+private fun formatAiResponse(response: String): String {
+    return response
+        .replace("\r\n", "\n")
+        .lines()
+        .map { originalLine ->
+            var line = originalLine.trim()
+            line = line.replace(Regex("^#{1,6}\\s*"), "")
+            line = line.replace(Regex("^\\*{1,3}\\s*"), "")
+            line = line.replace(Regex("^[-*]\\s+"), "• ")
+            line = line.replace("**", "").replace("__", "").replace("`", "")
+            line = line.replace("*", "")
+            line = line.trim().trimEnd('-', ' ')
+            line
+        }
+        .joinToString("\n")
+        .replace(Regex("\n{3,}"), "\n\n")
+        .trim()
 }
