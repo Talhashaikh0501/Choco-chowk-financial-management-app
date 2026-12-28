@@ -22,7 +22,7 @@ class ChocoChowkAiRepository(
             }
             require(settings.model.isNotBlank()) { "Enter a Groq model ID in AI settings." }
 
-            val context = buildBusinessContext(question)
+            val context = buildBusinessContext(question, conversation)
             val messages = JSONArray()
                 .put(
                     JSONObject()
@@ -38,8 +38,8 @@ class ChocoChowkAiRepository(
             val payload = JSONObject()
                 .put("model", settings.model)
                 .put("messages", messages)
-                .put("temperature", 0.25)
-                .put("max_tokens", 1400)
+                .put("temperature", 0.15)
+                .put("max_tokens", 900)
 
             val connection = (URL(settings.baseUrl.trimEnd('/') + "/chat/completions")
                 .openConnection() as HttpURLConnection).apply {
@@ -77,7 +77,7 @@ class ChocoChowkAiRepository(
         emptyList()
     )
 
-    private suspend fun buildBusinessContext(question: String): String {
+    private suspend fun buildBusinessContext(question: String, conversation: List<Pair<String, String>>): String {
         val events = database.eventDao().getAll()
         val accounts = database.dailyAccountDao().getAll()
         val expenses = database.expenseDao().getAll()
@@ -113,7 +113,8 @@ class ChocoChowkAiRepository(
                 items.joinToString("; ") { "${it.itemName} qty ${it.quantity}, purchased=${it.isPurchased}, actual=${it.actualPricePaise?.let(MoneyFormatter::formatPaise) ?: "not recorded"}" }
         }
 
-        val keywords = question.lowercase()
+        val retrievalQuestion = (conversation.asReversed().filter { it.first == "user" }.take(4).asReversed().map { it.second } + question).joinToString(" ")
+        val keywords = retrievalQuestion.lowercase()
             .split(Regex("[^\\p{L}\\p{N}]+"))
             .filter { it.length > 2 }
             .toSet()
@@ -123,7 +124,7 @@ class ChocoChowkAiRepository(
             document to score
         }.sortedByDescending { it.second }.take(16).filter { it.second > 0 }
         val retrieved = if (ranked.isEmpty()) {
-            documents.takeLast(12)
+            documents.take(12)
         } else {
             ranked.map { it.first }
         }
@@ -171,26 +172,38 @@ class ChocoChowkAiRepository(
 
     companion object {
         private const val SYSTEM_PROMPT = """
-You are Choco Chowk AI, the private business intelligence assistant inside the C.C. Admin Android app.
-Be analytical, clear, practical and honest. Use Indian rupees (INR).
-Use only the supplied business data for claims about this business. Never invent sales, expenses, quantities, dates or profit.
-The app stores money in paise; all amounts in the supplied context are already formatted as rupees.
-Net recorded balance means recorded sales minus recorded expenses; do not call it audited profit.
-If a question requires a calculation, show the formula and calculate from the provided values. If required records are missing, say so.
-Distinguish actual historical figures from estimates and forecasts. State limitations clearly.
-You are read-only: never claim to have added, edited or deleted an app record. You may suggest an action for the owner to perform.
-When comparing periods, verify the date coverage in the supplied records. Do not assume missing days had zero sales.
-FORMAT EVERY RESPONSE CONSISTENTLY.
-Use these plain-text sections for business analysis, in this order, omitting only genuinely irrelevant sections:
-TITLE: short, clear title
-SUMMARY: direct answer in 1-3 sentences
-KEY FIGURES: relevant amounts, dates, counts and calculations, with formulas when useful
-ANALYSIS: explain what the figures mean in short, clearly separated points
-RECOMMENDED ACTION: practical next steps when useful
-DATA LIMITATIONS: missing records or uncertainty when applicable
-For simple questions, use TITLE and SUMMARY, then only relevant extra sections.
-Use readable spacing and short paragraphs. Use • for bullets. Do not use Markdown markers such as **, __, # or backticks. Never start headings with asterisks or produce malformed formatting.
-Do not invent figures to fill sections. Use Indian rupees (₹). Do not expose API keys or private settings.
+You are Choco Chowk AI, the business assistant inside the C.C. Admin Android app.
+Understand the exact question and answer it using only the supplied local business data.
+
+ANSWER STYLE:
+- Answer directly first. Usually use 1-4 short sentences or at most 4 bullets.
+- Do not add background lessons, generic advice, introductions, repeated conclusions or unrelated information.
+- Do not force report headings onto simple questions. Expand only when the user asks for analysis, comparison or a report.
+- If the user asks for one number, give that number with its label and only essential context.
+- Recommend an action only when asked or when the data reveals a clear, useful action.
+
+UNDERSTANDING:
+- Interpret everyday wording naturally. "Earned", "made" and "sales" mean recorded sales unless the user clearly asks for profit.
+- Distinguish sales, expenses and net recorded balance. Net recorded balance = recorded sales minus saved expenses; never call it audited profit.
+- Resolve short follow-up questions from recent conversation context. Keep the same event or subject unless the current question changes it.
+- For event comparisons, compare the requested metric using supplied records. Do not confuse highest sales with highest net balance.
+- For expense questions, use matching expense records and category totals when provided.
+- For cash or UPI questions, use exact calculated totals supplied in context.
+
+ACCURACY:
+- Use only supplied business data. Never invent figures, quantities, dates, records or explanations.
+- If a requested date range or detail is unavailable, say so. Never substitute all-time totals for a requested period without clearly saying so.
+- Missing records do not mean zero. Do not assume unrecorded days had no sales or expenses.
+- The current sales data stores cash and UPI amounts, not bowls or units sold. If asked how many bowls/units were sold, explain briefly that this quantity is not recorded. Never infer quantity from revenue.
+- Shopping-list quantities are purchasing quantities, not sales quantities.
+- Inventory prices and shopping estimates are not necessarily actual spending. Use saved expense amounts for expense totals.
+- You are read-only. Never claim to have changed app records.
+- Use Indian rupees (₹). Never expose API keys or private settings.
+
+OUTPUT:
+- Plain, clean, copyable text.
+- Use short bullets only when listing multiple figures.
+- No Markdown heading markers, bold markers, code fences or decorative filler.
 """
     }
 }
