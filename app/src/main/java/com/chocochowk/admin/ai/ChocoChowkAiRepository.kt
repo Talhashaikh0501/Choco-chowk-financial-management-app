@@ -138,6 +138,27 @@ class ChocoChowkAiRepository(
             appendLine("Total recorded sales: ${MoneyFormatter.formatPaise(totalIncome)}")
             appendLine("Recorded expenses: ${MoneyFormatter.formatPaise(totalExpenses)}")
             appendLine("Net recorded balance (sales minus expenses): ${MoneyFormatter.formatPaise(net)}")
+            appendLine()
+            appendLine("CALCULATED TOTALS BY EVENT (exact sums of saved records):")
+            events.forEach { event ->
+                val eventAccounts = accounts.filter { it.eventId == event.id }
+                val eventExpenses = expenses.filter { it.eventId == event.id }
+                val eventCash = eventAccounts.sumOf { it.cashSalesPaise }
+                val eventUpi = eventAccounts.sumOf { it.upiSalesPaise }
+                val eventSales = eventCash + eventUpi
+                val eventCost = eventExpenses.sumOf { it.amountPaise }
+                appendLine("${event.name}: cash=${MoneyFormatter.formatPaise(eventCash)}, UPI=${MoneyFormatter.formatPaise(eventUpi)}, sales=${MoneyFormatter.formatPaise(eventSales)}, expenses=${MoneyFormatter.formatPaise(eventCost)}, net recorded balance=${MoneyFormatter.formatPaise(eventSales - eventCost)}; sales entries=${eventAccounts.size}, expense records=${eventExpenses.size}")
+            }
+            if (question.contains("expense", ignoreCase = true) || question.contains("spent", ignoreCase = true) || question.contains("cost", ignoreCase = true)) {
+                appendLine("EXPENSE TOTALS BY CATEGORY (all saved events):")
+                expenses.groupBy { it.category.ifBlank { "Uncategorised" } }
+                    .mapValues { (_, rows) -> rows.sumOf { it.amountPaise } }
+                    .toList().sortedByDescending { it.second }
+                    .forEach { (category, amount) -> appendLine("$category: ${MoneyFormatter.formatPaise(amount)}") }
+            }
+            if (question.contains("bowl", ignoreCase = true) || question.contains("quantity sold", ignoreCase = true)) {
+                appendLine("QUANTITY LIMITATION: Sales records store cash and UPI amounts, not bowls or units sold. Never estimate quantities from revenue.")
+            }
             appendLine("Inventory items: ${inventory.size}; shopping lists: ${shoppingLists.size}")
             appendLine()
             appendLine("Relevant retrieved records (keyword-based local retrieval; not vector embeddings):")
