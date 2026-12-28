@@ -48,6 +48,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.chocochowk.admin.ai.AiSettings
+import com.chocochowk.admin.ai.AiSavedMessage
 import com.chocochowk.admin.ui.ChocoChowkAiViewModel
 import kotlinx.coroutines.launch
 
@@ -60,17 +61,26 @@ fun ChocoChowkAiScreen(viewModel: ChocoChowkAiViewModel) {
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
     val messages = remember {
-        mutableStateListOf(
-            ChatMessage(
-                "assistant",
-                "I'm Choco Chowk AI. I can analyse the sales, expenses, events, inventory and shopping records saved on this phone. Ask me a business question to get started."
-            )
-        )
+        mutableStateListOf<ChatMessage>().apply {
+            val saved = viewModel.loadConversation()
+            if (saved.isNotEmpty()) {
+                addAll(saved.map { ChatMessage(it.role, it.content) })
+            } else {
+                add(
+                    ChatMessage(
+                        "assistant",
+                        "I'm Choco Chowk AI. I can analyse the sales, expenses, events, inventory and shopping records saved on this phone. Ask me a business question to get started."
+                    )
+                )
+            }
+        }
     }
     var input by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var showSettings by remember { mutableStateOf(false) }
+    var showMemory by remember { mutableStateOf(false) }
+    var learnedFacts by remember { mutableStateOf(viewModel.loadLearnedFacts()) }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
@@ -97,6 +107,9 @@ fun ChocoChowkAiScreen(viewModel: ChocoChowkAiViewModel) {
             ) {
                 Text("Choco Chowk AI", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text("Business intelligence · Read-only", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+            }
+            TextButton(onClick = { learnedFacts = viewModel.loadLearnedFacts(); showMemory = true }) {
+                Text("Memory")
             }
             IconButton(onClick = { showSettings = true }) {
                 Icon(Icons.Outlined.Settings, contentDescription = "AI settings")
@@ -199,14 +212,18 @@ fun ChocoChowkAiScreen(viewModel: ChocoChowkAiViewModel) {
                         input = ""
                         error = null
                         messages.add(ChatMessage("user", question))
+                        viewModel.learnFromUserMessage(question)
+                        learnedFacts = viewModel.loadLearnedFacts()
+                        viewModel.saveConversation(messages.map { AiSavedMessage(it.role, it.content) })
                         isLoading = true
                         scope.launch {
                             runCatching {
-                                val history = messages.dropLast(1).takeLast(12)
+                                val history = messages.dropLast(1)
                                     .map { it.role to it.content }
                                 viewModel.ask(question, history)
                             }.onSuccess {
                                 messages.add(ChatMessage("assistant", it))
+                                viewModel.saveConversation(messages.map { message -> AiSavedMessage(message.role, message.content) })
                             }.onFailure {
                                 error = it.message ?: "Unable to contact Groq. Check your connection and AI settings."
                             }
@@ -219,6 +236,46 @@ fun ChocoChowkAiScreen(viewModel: ChocoChowkAiViewModel) {
                 Icon(Icons.Outlined.Send, contentDescription = "Send message", tint = colors.primary)
             }
         }
+    }
+
+    if (showMemory) {
+        AlertDialog(
+            onDismissRequest = { showMemory = false },
+            title = { Text("Choco Chowk AI memory") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Conversation history and explicitly stated preferences are saved on this phone and used in future chats.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text("Saved preferences", fontWeight = FontWeight.SemiBold)
+                    if (learnedFacts.isEmpty()) {
+                        Text("No saved preferences yet.", style = MaterialTheme.typography.bodySmall)
+                    } else {
+                        learnedFacts.forEach { fact ->
+                            Text("• $fact", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    Text(
+                        "Preferences are saved when you say phrases such as “remember that”, “from now on”, “I prefer” or “we usually”.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.clearAiMemory()
+                    messages.clear()
+                    messages.add(ChatMessage("assistant", "Memory cleared. We can start fresh."))
+                    learnedFacts = emptyList()
+                    showMemory = false
+                }) { Text("Clear all memory") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showMemory = false }) { Text("Close") }
+            }
+        )
     }
 
     if (showSettings) {

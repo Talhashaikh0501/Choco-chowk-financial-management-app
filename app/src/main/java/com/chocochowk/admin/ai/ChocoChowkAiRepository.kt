@@ -12,7 +12,8 @@ import java.time.LocalDate
 
 class ChocoChowkAiRepository(
     private val database: CCAdminDatabase,
-    private val settingsStore: AiSettingsStore
+    private val settingsStore: AiSettingsStore,
+    private val memoryStore: AiConversationMemoryStore
 ) {
     suspend fun ask(question: String, conversation: List<Pair<String, String>>): String =
         withContext(Dispatchers.IO) {
@@ -22,7 +23,8 @@ class ChocoChowkAiRepository(
             }
             require(settings.model.isNotBlank()) { "Enter a Groq model ID in AI settings." }
 
-            val context = buildBusinessContext(question, conversation)
+            val learnedFacts = memoryStore.loadFacts()
+            val context = buildBusinessContext(question, conversation, learnedFacts)
             val messages = JSONArray()
                 .put(
                     JSONObject()
@@ -77,7 +79,11 @@ class ChocoChowkAiRepository(
         emptyList()
     )
 
-    private suspend fun buildBusinessContext(question: String, conversation: List<Pair<String, String>>): String {
+    private suspend fun buildBusinessContext(
+        question: String,
+        conversation: List<Pair<String, String>>,
+        learnedFacts: List<String>
+    ): String {
         val events = database.eventDao().getAll()
         val accounts = database.dailyAccountDao().getAll()
         val expenses = database.expenseDao().getAll()
@@ -129,9 +135,26 @@ class ChocoChowkAiRepository(
             ranked.map { it.first }
         }
 
+        val olderConversation = conversation.dropLast(12)
+        val questionTerms = question.lowercase()
+            .split(Regex("[^\\p{L}\\p{N}]+"))
+            .filter { it.length > 2 }
+            .toSet()
+        val relevantPastMessages = olderConversation.mapIndexed { index, message ->
+            val score = questionTerms.count { it in message.second.lowercase() }
+            Triple(index, message, score)
+        }.filter { it.third > 0 }
+            .sortedByDescending { it.third }
+            .take(6)
+            .sortedBy { it.first }
+            .map { it.second }
+
         return buildString {
             appendLine("Current date: ${LocalDate.now()}")
             appendLine("This is a local read-only snapshot from the app database.")
+            appendLine("PERSISTENT USER-PROVIDED MEMORY (preferences and context, not proof of financial transactions):")
+            if (learnedFacts.isEmpty()) appendLine("- No saved long-term preferences yet.")
+            learnedFacts.forEach { appendLine("- $it") }
             appendLine("Overall recorded totals (all saved events):")
             appendLine("Events: ${events.size} (${events.count { !it.isCompleted }} active, ${events.count { it.isCompleted }} completed)")
             appendLine("Cash sales: ${MoneyFormatter.formatPaise(totalCash)}")
@@ -162,6 +185,10 @@ class ChocoChowkAiRepository(
             }
             appendLine("Inventory items: ${inventory.size}; shopping lists: ${shoppingLists.size}")
             appendLine()
+            appendLine("RELEVANT OLDER CONVERSATION MEMORY (for recalling prior context; current database records remain authoritative):")
+            if (relevantPastMessages.isEmpty()) appendLine("- No older conversation matched this question.")
+            relevantPastMessages.forEach { appendLine("- ${it.first}: ${it.second.take(500)}") }
+            appendLine()
             appendLine("Relevant retrieved records (keyword-based local retrieval; not vector embeddings):")
             retrieved.forEach { appendLine("- $it") }
             if (retrieved.isEmpty()) appendLine("- No matching detailed records were found.")
@@ -185,7 +212,8 @@ ANSWER STYLE:
 UNDERSTANDING:
 - Interpret everyday wording naturally. "Earned", "made" and "sales" mean recorded sales unless the user clearly asks for profit.
 - Distinguish sales, expenses and net recorded balance. Net recorded balance = recorded sales minus saved expenses; never call it audited profit.
-- Resolve short follow-up questions from recent conversation context. Keep the same event or subject unless the current question changes it.
+- Resolve follow-up questions using recent and relevant older conversation context. Keep the same event or subject unless the current question changes it.
+- Use persistent user-provided memory as preferences/context, but never treat it as proof of a transaction or override current database records.
 - For event comparisons, compare the requested metric using supplied records. Do not confuse highest sales with highest net balance.
 - For expense questions, use matching expense records and category totals when provided.
 - For cash or UPI questions, use exact calculated totals supplied in context.
